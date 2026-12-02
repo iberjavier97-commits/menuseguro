@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3eee4">
+<title>menúseguro · cocina</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../comun/config.js"></script>
+<script src="../comun/alergenos.js"></script>
+<script src="../comun/datos.js"></script>
+<style>
+:root{
+  --paper:#f3eee4; --paper-2:#ebe4d6; --card:#fffdf8; --ink:#221d17; --ink-2:#5c5347; --ink-3:#8f8576;
+  --line:#e0d7c6; --line-2:#cfc3ad;
+  --tomato:#c4472b; --tomato-soft:#f8e1d8; --tomato-ink:#8e2f1a;
+  --ochre:#b7790f; --ochre-soft:#f7ebcf;
+  --olive:#56663a; --olive-soft:#e6ead8;
+  --serif:"Fraunces", Georgia, "Times New Roman", serif;
+  --sans:"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(rgba(120,95,60,.06) 1px, transparent 1px);background-size:4px 4px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+::selection{background:var(--tomato);color:#fff}
+.ico{width:22px;height:22px;flex:none}
+
+/* ---------- cabecera ---------- */
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px) saturate(1.2);border-bottom:1px solid var(--line)}
+.top .in{max-width:980px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none}
+.logo-mark{width:28px;height:28px;color:var(--tomato)}
+.word{font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:-.02em;font-variation-settings:"opsz" 40}
+.word i{font-weight:400;color:var(--tomato)}
+.tag{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--line-2);border-radius:5px;padding:2px 6px;margin-left:2px}
+.sp{flex:1}
+.top .in{position:relative}
+.saved{position:absolute;right:66px;top:50%;margin-top:-10px;background:var(--paper);padding:2px 8px;border-radius:8px;pointer-events:none;font-size:13px;color:var(--olive);display:flex;align-items:center;gap:6px;opacity:0;transform:translateY(4px);transition:.35s var(--ease)}
+.saved.on{opacity:1;transform:none}
+.saved i{width:7px;height:7px;border-radius:50%;background:var(--olive);box-shadow:0 0 0 0 rgba(86,102,58,.5);animation:ping 1.2s var(--ease)}
+@keyframes ping{to{box-shadow:0 0 0 8px rgba(86,102,58,0)}}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--serif);font-weight:600;font-size:15px;border:none}
+
+.tabs{max-width:980px;margin:0 auto;padding:0 20px;display:flex;gap:4px;position:relative}
+.tabs button{background:none;border:none;padding:10px 4px 12px;margin-right:18px;font-weight:600;color:var(--ink-3);font-size:15px;transition:color .2s}
+.tabs button.on{color:var(--ink)}
+.tabs .ind{position:absolute;bottom:-1px;height:2.5px;border-radius:2px;background:var(--tomato);transition:left .45s var(--spring), width .45s var(--spring)}
+.tabs .dotn{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tomato);margin-left:6px;vertical-align:2px;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+main{max-width:980px;margin:0 auto;padding:26px 20px 140px}
+
+/* ---------- animaciones de entrada ---------- */
+.enter>*{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0) * 55ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes pop{0%{transform:scale(.86)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+/* ---------- tipografía ---------- */
+.kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--tomato)}
+h1{font-family:var(--serif);font-weight:500;font-size:clamp(34px,6vw,54px);line-height:1;letter-spacing:-.035em;margin:8px 0 10px;font-variation-settings:"opsz" 144}
+h1 em{font-style:italic;color:var(--tomato);font-weight:400}
+h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;letter-spacing:-.02em;margin:0;font-variation-settings:"opsz" 96}
+.lead{color:var(--ink-2);font-size:17px;max-width:560px;margin:0}
+.muted{color:var(--ink-3)}
+.small{font-size:13.5px}
+
+/* ---------- botones / campos ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line-2);background:var(--card);border-radius:999px;padding:11px 18px;font-weight:600;font-size:15px;color:var(--ink);text-decoration:none;transition:transform .15s var(--ease), background .2s, box-shadow .2s}
+.btn:hover{background:#fff;box-shadow:0 2px 0 var(--line-2)}
+.btn:active{transform:scale(.97)}
+.btn.dark{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.dark:hover{background:#000;box-shadow:0 6px 18px -6px rgba(34,29,23,.5)}
+.btn.red{background:var(--tomato);border-color:var(--tomato);color:#fff}
+.btn.red:hover{background:#b23d22;box-shadow:0 8px 22px -8px rgba(196,71,43,.7)}
+.btn.quiet{background:transparent;border-color:transparent;color:var(--ink-2)}
+.btn.quiet:hover{background:var(--paper-2);box-shadow:none}
+.btn .ico{width:18px;height:18px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+.field input{width:100%;border:1px solid var(--line-2);background:var(--card);border-radius:12px;padding:13px 14px;font-size:16px;transition:border-color .2s, box-shadow .2s}
+.field input:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 4px rgba(34,29,23,.08)}
+:focus-visible{outline:2px solid var(--tomato);outline-offset:2px}
+
+/* ---------- interruptor "Hoy" ---------- */
+.sw{position:relative;width:46px;height:28px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:99px;background:var(--line-2);transition:background .25s}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .35s var(--spring)}
+.sw input:checked+span{background:var(--olive)}
+.sw input:checked+span::after{transform:translateX(18px)}
+.sw input:focus-visible+span{outline:2px solid var(--tomato);outline-offset:2px}
+
+/* ---------- resumen del día ---------- */
+.head{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;margin-bottom:26px}
+.status{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 13px 7px 10px;font-size:13.5px;font-weight:600;border:1px solid}
+.status i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.status.ok{color:var(--olive);background:var(--olive-soft);border-color:#cdd5b4}
+.status.pend{color:var(--ochre);background:var(--ochre-soft);border-color:#ead39d}
+.status.pend i{animation:blink 1.6s infinite}
+.status.none{color:var(--ink-2);background:var(--card);border-color:var(--line-2)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden;margin-bottom:8px}
+.stats div{padding:14px 18px}
+.stats div+div{border-left:1px dashed var(--line-2)}
+.stats b{display:block;font-family:var(--serif);font-size:32px;font-weight:500;line-height:1;letter-spacing:-.03em}
+.stats span{font-size:13px;color:var(--ink-3)}
+
+/* ---------- platos ---------- */
+.course{margin-top:34px}
+.course-hd{display:flex;align-items:baseline;gap:12px;padding-bottom:10px;border-bottom:1.5px solid var(--ink)}
+.course-hd .n{font-size:13px;color:var(--ink-3)}
+.list{margin-top:6px}
+.dish{border-bottom:1px solid var(--line);transition:background .25s, opacity .3s}
+.dish.off .row .name, .dish.off .badges{opacity:.42}
+.dish.open{background:var(--card);border-radius:16px;border-color:transparent;box-shadow:0 1px 0 var(--line), 0 14px 34px -18px rgba(60,40,20,.35);margin:8px -12px}
+.dish .row{display:flex;align-items:center;gap:14px;padding:14px 4px;min-height:64px}
+.dish.open .row{padding:14px 12px 8px}
+.dish .name{flex:1;min-width:0;cursor:pointer;transition:opacity .25s}
+.dish .name strong{display:block;font-weight:600;font-size:16.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dish .name strong.ph{color:var(--ink-3);font-weight:500;font-style:italic}
+.badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px;transition:opacity .25s}
+.bd{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px}
+.bd .ico{width:16px;height:16px}
+.bd.c{background:var(--tomato-soft);color:var(--tomato-ink)}
+.bd.t{border:1.5px dashed var(--ochre);color:var(--ochre)}
+.free{font-size:13px;color:var(--olive);font-weight:600;display:inline-flex;align-items:center;gap:5px}
+.chev{width:36px;height:36px;border-radius:50%;border:none;background:transparent;display:grid;place-items:center;color:var(--ink-3);transition:transform .4s var(--spring), background .2s}
+.chev:hover{background:var(--paper-2)}
+.dish.open .chev{transform:rotate(180deg)}
+.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s var(--ease)}
+.dish.open .body{grid-template-rows:1fr}
+.body>div{overflow:hidden}
+.editor{padding:4px 12px 16px}
+.editor .nm{width:100%;border:none;border-bottom:1.5px solid var(--line-2);background:transparent;font-family:var(--serif);font-size:24px;padding:4px 0 8px;letter-spacing:-.01em}
+.editor .nm:focus{outline:none;border-color:var(--tomato)}
+.hint{font-size:13px;color:var(--ink-3);margin:14px 0 10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.hint .k{display:inline-flex;align-items:center;gap:6px}
+.hint .k i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.tiles{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:380px){.tiles{grid-template-columns:repeat(3,1fr)}}
+.tile{position:relative;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink-2);line-height:1.15;text-align:center;transition:border-color .2s, background .2s, color .2s, transform .15s}
+.tile:hover{border-color:var(--line-2);transform:translateY(-1px)}
+.tile .ico{width:26px;height:26px}
+.tile .st{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:5px;white-space:nowrap;font-weight:700}
+.tile.c{border-color:var(--tomato);background:var(--tomato-soft);color:var(--tomato-ink)}
+.tile.c .st{background:var(--tomato);color:#fff}
+.tile.t{border-color:var(--ochre);border-style:dashed;background:var(--ochre-soft);color:#7a5108}
+.tile.t .st{background:var(--ochre);color:#fff}
+.tile.bump{animation:pop .35s var(--spring)}
+.ed-foot{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.add{display:flex;align-items:center;gap:12px;padding:12px 4px;color:var(--ink-3)}
+.add .plus{width:28px;height:28px;border-radius:50%;border:1.5px dashed var(--line-2);display:grid;place-items:center;flex:none;font-size:18px;line-height:1;transition:.3s var(--spring)}
+.add input{flex:1;border:none;background:transparent;font-size:16px;padding:6px 0}
+.add input:focus{outline:none}
+.add:focus-within .plus{border-color:var(--tomato);color:var(--tomato);transform:rotate(90deg)}
+.dish.leaving{animation:leave .35s var(--ease) forwards}
+@keyframes leave{to{opacity:0;transform:translateX(30px)}}
+.dish.new{animation:rise .5s var(--ease)}
+
+/* ---------- barra inferior ---------- */
+.dock{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 8px 8px 20px;box-shadow:0 18px 40px -14px rgba(34,29,23,.6);animation:dockIn .6s var(--spring) both;max-width:calc(100% - 24px)}
+@keyframes dockIn{from{transform:translate(-50%,120%)}}
+.dock .cnt{font-size:14px;white-space:nowrap}
+.dock .btn{white-space:nowrap}
+.dock .cnt b{font-family:var(--serif);font-size:20px;font-weight:500;margin-right:4px}
+
+/* ---------- QR / cartel ---------- */
+.qr-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:start;margin-top:26px}
+@media (max-width:820px){.qr-grid{grid-template-columns:1fr}}
+.poster-wrap{perspective:1200px}
+.poster{background:#fffdf7;color:#1c1813;border-radius:4px;padding:36px 36px 30px;box-shadow:0 1px 0 #e6ddcb, 0 30px 60px -30px rgba(60,40,20,.55), 0 10px 20px -12px rgba(60,40,20,.25);transform:rotate(-1.2deg);animation:posterIn .9s var(--spring) both;position:relative;
+  background-image:linear-gradient(rgba(255,255,255,.0),rgba(240,232,214,.35)), radial-gradient(rgba(120,95,60,.05) 1px, transparent 1px);background-size:auto,3px 3px}
+@keyframes posterIn{from{opacity:0;transform:rotate(-6deg) translateY(40px) scale(.96)}}
+.poster::before{content:"";position:absolute;top:-12px;left:50%;width:90px;height:24px;margin-left:-45px;background:rgba(214,200,170,.55);transform:rotate(2deg);border-radius:2px}
+.p-top{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8a7f6e;font-weight:700}
+.p-title{font-family:var(--serif);font-style:italic;font-size:46px;line-height:1;letter-spacing:-.03em;margin:18px 0 4px;text-align:center;font-weight:400}
+.p-rest{text-align:center;font-family:var(--serif);font-size:20px;font-weight:600}
+.p-date{text-align:center;font-size:13px;color:#7b715f;margin-top:2px}
+.p-rule{height:1px;background:repeating-linear-gradient(90deg,#1c1813 0 6px,transparent 6px 10px);opacity:.35;margin:20px 0 6px}
+.p-course{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--tomato);margin:16px 0 6px;text-align:center}
+.p-dish{display:flex;align-items:baseline;gap:8px;font-family:var(--serif);font-size:17px;line-height:1.35;padding:2px 0}
+.p-dish .lead-dots{flex:1;border-bottom:1.5px dotted #b5aa96;transform:translateY(-4px);min-width:16px}
+.p-dish .al{display:flex;gap:2px;align-items:center;font-family:var(--sans)}
+.p-dish .al .ico{width:15px;height:15px}
+.p-dish .al .tr{opacity:.45}
+.p-qr{display:flex;gap:18px;align-items:center;margin-top:24px;padding:16px;border:1.5px solid #1c1813;border-radius:14px}
+.p-qr img{width:118px;height:118px;image-rendering:pixelated;flex:none;animation:qrIn 1.1s .35s var(--ease) both}
+@keyframes qrIn{from{clip-path:inset(0 0 100% 0);opacity:.2}to{clip-path:inset(0 0 0 0)}}
+.p-qr b{font-family:var(--serif);font-size:22px;font-weight:500;line-height:1.1;display:block;letter-spacing:-.01em}
+.p-qr span{font-size:13px;color:#6c6252}
+.p-legend{font-size:11px;color:#8a7f6e;margin-top:14px;text-align:center}
+.side h2{font-style:normal;font-size:30px}
+.steps{list-style:none;padding:0;margin:20px 0 0;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:14px;padding:12px 0;border-top:1px dashed var(--line-2);color:var(--ink-2)}
+.steps li::before{content:counter(s);font-family:var(--serif);font-style:italic;font-size:22px;color:var(--tomato);width:20px;flex:none;line-height:1.1}
+.warn{border:1px solid #ead39d;background:var(--ochre-soft);color:#6d4a07;border-radius:14px;padding:12px 14px;font-size:14px;margin-top:18px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+
+/* ---------- alta ---------- */
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;min-height:calc(100vh - 170px)}
+@media (max-width:820px){.hero{grid-template-columns:1fr;gap:10px;min-height:0}}
+.orbit{position:relative;width:min(380px,80vw);aspect-ratio:1;margin:0 auto}
+@media (max-width:820px){.orbit{width:min(260px,70vw);order:-1}}
+.orbit .plate{position:absolute;inset:22%;border-radius:50%;background:#fffdf7;box-shadow:inset 0 0 0 10px #f4ede0, inset 0 0 0 11px #e2d8c4, 0 30px 50px -20px rgba(60,40,20,.45);display:grid;place-items:center;color:var(--tomato)}
+.orbit .plate svg{width:42%;height:42%}
+.orbit .ring{position:absolute;inset:0;animation:spin 60s linear infinite}
+.orbit .ring span{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--ink-2);box-shadow:0 6px 14px -8px rgba(60,40,20,.4)}
+.orbit .ring span .ico{width:22px;height:22px;animation:spin 60s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+.form{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;margin-top:26px;display:grid;gap:16px;max-width:480px;box-shadow:0 24px 50px -30px rgba(60,40,20,.35)}
+.check{display:flex;gap:10px;align-items:center;font-size:14.5px;color:var(--ink-2);cursor:pointer}
+.check input{width:19px;height:19px;accent-color:var(--ink)}
+
+/* ---------- ajustes ---------- */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;display:grid;gap:16px;max-width:560px;margin-top:22px}
+
+/* ---------- avisos ---------- */
+.toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:11px 12px 11px 18px;border-radius:14px;font-size:14.5px;z-index:40;opacity:0;transition:.35s var(--spring);pointer-events:none;display:flex;gap:12px;align-items:center;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);max-width:calc(100% - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:rgba(255,255,255,.12);border:none;color:#fff;border-radius:9px;padding:6px 10px;font-weight:600}
+
+@media (max-width:600px){
+  .head{grid-template-columns:1fr}
+  .stats b{font-size:26px}
+  .stats div{padding:12px 14px}
+  .poster{padding:28px 20px 22px}
+  .p-title{font-size:38px}
+  .tag{display:none}
+}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none!important;transition:none!important} }
+@media print{
+  @page{margin:12mm}
+  body{background:#fff}
+  .top,.dock,.side,.toast,.noprint{display:none!important}
+  main{padding:0;max-width:none}
+  .qr-grid{display:block;margin:0}
+  .poster{transform:none;box-shadow:none;animation:none;max-width:150mm;margin:0 auto;background:#fff}
+  .poster::before{display:none}
+  .p-qr img{animation:none}
+}
+
+/* ---------- cuentas / carga ---------- */
+.seg2{display:grid;grid-template-columns:1fr 1fr;background:var(--paper-2);border-radius:999px;padding:4px}
+.seg2 button{border:none;background:none;border-radius:999px;padding:9px;font-weight:600;color:var(--ink-2);font-size:14.5px;transition:.25s}
+.seg2 button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(60,40,20,.2)}
+.err{background:var(--tomato-soft);color:var(--tomato-ink);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600}
+.loading{min-height:50vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink-3);text-align:center}
+.spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--line-2);border-top-color:var(--tomato);animation:spin .8s linear infinite;display:inline-block}
+.spinner.sm{width:18px;height:18px;border-width:2.5px;border-color:rgba(255,255,255,.35);border-top-color:#fff}
+.btn[disabled]{opacity:.7;pointer-events:none}
+.btn.sm{padding:7px 13px;font-size:13.5px}
+.status-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.demo{white-space:nowrap;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ochre);background:var(--ochre-soft);border:1px solid #ead39d;border-radius:6px;padding:3px 7px;cursor:help}
+.or{display:flex;align-items:center;gap:12px;color:var(--ink-3);font-size:13px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.trial{display:block;margin-top:10px;border:1px dashed var(--line-2);background:var(--card);border-radius:12px;padding:9px 13px;font-size:13.5px;color:var(--ink-2);text-align:left}
+.trial b{color:var(--tomato)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <a class="brand" href="#" onclick="event.preventDefault(); if(R) go('menu')">${LOGO}<span class="word">menú<i>seguro</i></span><span class="tag">cocina</span></a>
+    <div class="sp"></div>
+    <span class="demo" id="demo" hidden title="Sin base de datos conectada: los datos se guardan solo en este navegador">Modo demo</span>
+    <div class="saved" id="saved"><i></i>Guardado</div>
+    <button class="avatar" id="avatar" hidden onclick="go('ajustes')" aria-label="Ajustes del restaurante"></button>
+  </div>
+  <nav class="tabs" id="tabs" hidden>
+    <button data-v="menu" onclick="go('menu')">Menú de hoy</button>
+    <button data-v="qr" onclick="go('qr')">Cartel QR<span class="dotn" id="qrDot" hidden></span></button>
+    <button data-v="ajustes" onclick="go('ajustes')">Ajustes</button>
+    <span class="ind" id="ind"></span>
+  </nav>
+</header>
+<main id="app"></main>
+<div id="dock"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* Dirección de la app de los clientes alérgicos (la que abre el QR).
+   Por defecto, la carpeta "alergias" junto a esta. Cámbiala si la publicas aparte. */
+const CLIENT_APP_URL = new URL('../alergias/', location.href).href;
+
+const DB = createDB('rest');
+let user=null, R=null, dishes=[], view=null, openId=null;
+document.querySelector('.brand').innerHTML = document.querySelector('.brand').innerHTML.replace('${LOGO}', LOGO);
+if(DB.mode==='demo') document.getElementById('demo').hidden=false;
+
+const app = document.getElementById('app');
+const todays = () => dishes.filter(d=>d.on && d.name.trim());
+const isToday = () => R && R.menu_date === todayISO();
+const clientUrl = () => CLIENT_APP_URL + '#r=' + R.id;
+
+function exampleDishes(){
+  const d = (name, course, c=[], t=[], on=true) => ({name, course, c, t, on});
+  return [
+    d('Lentejas estofadas con chorizo','1',['apio'],['gluten']),
+    d('Ensalada de la casa con ventresca','1',['pescado','huevo'],['mostaza']),
+    d('Crema de calabaza asada','1',['lacteos','apio']),
+    d('Merluza a la romana','2',['pescado','gluten','huevo'],['crust','moluscos']),
+    d('Pollo de corral al horno','2'),
+    d('Secreto ibérico con pimientos','2',[],['sulfitos'],false),
+    d('Flan de huevo casero','P',['huevo','lacteos']),
+    d('Fruta de temporada','P'),
+    d('Tarta de queso con nueces','P',['lacteos','huevo','gluten','frutos'],['cacahuete']),
+  ].map((x,i)=>({...x, position:i}));
+}
+
+/* ---------- guardado en la base de datos ---------- */
+let savedT, pending=0;
+function flashSaved(){
+  const s=document.getElementById('saved'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');
+  clearTimeout(savedT); savedT=setTimeout(()=>s.classList.remove('on'),1600);
+}
+async function persist(p){
+  pending++;
+  try{ await p; if(--pending===0) flashSaved() }
+  catch(e){ pending--; toast('No se ha podido guardar: '+e.message) }
+}
+const timers={};
+const debounce = (key, fn, ms=450) => { clearTimeout(timers[key]); timers[key]=setTimeout(fn, ms) };
+/* Cualquier cambio en los platos publica el menú para hoy */
+function touch(){
+  R.menu_date=todayISO(); R.menu_updated_at=new Date().toISOString();
+  debounce('touch', ()=>persist(DB.updateRestaurant(R.id,{menu_date:R.menu_date, menu_updated_at:R.menu_updated_at})), 600);
+  refreshStatus();
+}
+async function publishToday(){ touch(); toast('Menú publicado para hoy. Tus clientes ya lo ven.') }
+
+const hhmm = iso => { try{ return new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) }catch{ return '' } };
+function statusHtml(){
+  if(isToday()) return `<span class="status ok"><i></i>Publicado · tus clientes lo ven desde las ${esc(hhmm(R.menu_updated_at))}</span>`;
+  return `<span class="status pend"><i></i>Es el menú del ${esc(fmtDate(R.menu_date,{weekday:'long',day:'numeric'}).toLowerCase())}</span> <button class="btn red sm" onclick="publishToday()">Servir lo mismo hoy</button>`;
+}
+function refreshStatus(){
+  const el=document.getElementById('status'); if(el) el.innerHTML=statusHtml();
+  document.getElementById('qrDot').hidden = isToday();
+  renderDock(); renderStats();
+}
+
+/* ---------- navegación ---------- */
+function go(v){
+  view=v; window.scrollTo({top:0});
+  const inApp = !['entrar','alta','cargando'].includes(v);
+  document.getElementById('tabs').hidden = !inApp;
+  const av=document.getElementById('avatar'); av.hidden=!inApp; if(R) av.textContent=(R.name.trim()[0]||'·').toUpperCase();
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  ({cargando:viewLoading, entrar:viewEntrar, alta:viewAlta, menu:viewMenu, qr:viewQR, ajustes:viewAjustes})[v]();
+  [...app.children].forEach((c,i)=>c.style.setProperty('--i',i));
+  app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
+  moveInd(); if(inApp) refreshStatus(); else renderDock();
+}
+function moveInd(){
+  const b=document.querySelector('#tabs button.on'), ind=document.getElementById('ind');
+  if(!b) return; ind.style.left=b.offsetLeft+'px'; ind.style.width=b.offsetWidth+'px';
+}
+addEventListener('resize', moveInd);
+
+let toastT;
+function toast(msg, action){
+  const t=document.getElementById('toast');
+  t.innerHTML = esc(msg) + (action?`<button id="tAct">${esc(action.label)}</button>`:'');
+  if(action) document.getElementById('tAct').onclick=()=>{ action.fn(); t.classList.remove('on') };
+  t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'), action?5000:2600);
+}
+
+function viewLoading(){ app.innerHTML=`<div class="loading"><span class="spinner"></span>Abriendo tu cocina…</div>` }
+
+/* ---------- portada con el plato que gira ---------- */
+const orbitHtml = () => `<div class="orbit" aria-hidden="true"><div class="ring">${ALG.map((a,i)=>{ const ang=i/ALG.length*Math.PI*2, r=43; return `<span style="left:${50+Math.cos(ang)*r}%;top:${50+Math.sin(ang)*r}%">${icon(a.k)}</span>` }).join('')}</div><div class="plate">${LOGO}</div></div>`;
+
+/* ---------- entrar / crear cuenta ---------- */
+let authMode='alta';
+function viewEntrar(){
+  const signup = authMode==='alta';
+  app.innerHTML = `
+    <section class="hero">
+      <div>
+        <div class="kicker">Para bares y restaurantes</div>
+        <h1>Tu menú del día,<br><em>sin sustos</em> para nadie.</h1>
+        <p class="lead">Marca cada mañana los alérgenos y trazas de tus platos en un par de toques. Imprime una vez el cartel con el QR y tus clientes alérgicos sabrán siempre qué pueden pedir.</p>
+        <form class="form" id="authForm" novalidate>
+          <div class="seg2" role="tablist">
+            <button type="button" class="${signup?'on':''}" onclick="authMode='alta';go('entrar')">Crear cuenta</button>
+            <button type="button" class="${signup?'':'on'}" onclick="authMode='login';go('entrar')">Ya tengo cuenta</button>
+          </div>
+          <div class="field"><label for="em">Correo electrónico</label><input id="em" type="email" autocomplete="email" placeholder="cocina@turestaurante.es" required></div>
+          <div class="field"><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?'Mínimo 6 caracteres':''}" required minlength="6"></div>
+          <div class="err" id="err" hidden></div>
+          <button class="btn red" id="authGo" style="padding:14px">${signup?'Crear mi cuenta →':'Entrar →'}</button>
+          <div class="or"><span>o</span></div>
+          <button type="button" class="btn" id="try" style="padding:14px">Probar sin cuenta, con platos de ejemplo</button>
+        </form>
+      </div>
+      ${orbitHtml()}
+    </section>`;
+  document.getElementById('try').onclick = tryWithoutAccount;
+  document.getElementById('authForm').onsubmit = async e => {
+    e.preventDefault();
+    const em=document.getElementById('em').value.trim(), pw=document.getElementById('pw').value, err=document.getElementById('err'), btn=document.getElementById('authGo');
+    err.hidden=true; btn.disabled=true; btn.innerHTML='<span class="spinner sm"></span>';
+    try{
+      if(signup){
+        const r=await DB.signUp(em,pw);
+        if(r.needsConfirm){ app.querySelector('.form').innerHTML=`<div><h2 style="font-style:normal;font-size:26px">Revisa tu correo</h2><p class="muted" style="margin:8px 0 16px">Te hemos enviado un enlace a <b>${esc(em)}</b> para confirmar la cuenta. Después, vuelve aquí y entra.</p><button class="btn dark" onclick="authMode='login';go('entrar')">Ya lo he confirmado</button></div>`; return }
+      } else await DB.signIn(em,pw);
+      await boot();
+    }catch(ex){ err.textContent=ex.message; err.hidden=false; btn.disabled=false; btn.textContent=signup?'Crear mi cuenta →':'Entrar →' }
+  };
+}
+
+/* ---------- probar sin cuenta: entra directo con un restaurante de ejemplo ---------- */
+async function tryWithoutAccount(){
+  const b=document.getElementById('try'); b.disabled=true; b.innerHTML='<span class="spinner sm" style="border-color:var(--line-2);border-top-color:var(--tomato)"></span>';
+  try{
+    const u=await DB.signInAnon(); user=u;
+    R = await DB.createRestaurant({name:'Mi restaurante', price:'13,50 €'});
+    dishes = await DB.addDishes(R.id, exampleDishes());
+    go('menu'); toast('Estás probando sin cuenta. Cambia el nombre en Ajustes cuando quieras.');
+  }catch(ex){ b.disabled=false; b.textContent='Probar sin cuenta, con platos de ejemplo'; const err=document.getElementById('err'); err.textContent=ex.message; err.hidden=false }
+}
+
+/* ---------- alta del restaurante ---------- */
+function viewAlta(){
+  app.innerHTML = `
+    <section class="hero">
+      <div>
+        <div class="kicker">Un último paso</div>
+        <h1>¿Cómo se llama<br>tu <em>restaurante</em>?</h1>
+        <p class="lead">Es lo que verán tus clientes al escanear el QR.</p>
+        <div class="form">
+          <div class="field"><label for="an">Nombre del restaurante</label><input id="an" placeholder="Casa Pilar" autocomplete="organization"></div>
+          <div class="field"><label for="ap">Precio del menú <span class="muted">(opcional)</span></label><input id="ap" placeholder="13,50 €" inputmode="decimal"></div>
+          <label class="check"><input type="checkbox" id="ae" checked> Empezar con unos platos de ejemplo</label>
+          <div class="err" id="err" hidden></div>
+          <button class="btn red" id="ago" style="padding:14px">Abrir mi cocina →</button>
+        </div>
+      </div>
+      ${orbitHtml()}
+    </section>`;
+  const f=async()=>{
+    const n=document.getElementById('an').value.trim(), btn=document.getElementById('ago'), err=document.getElementById('err');
+    if(!n){ toast('Ponle nombre a tu restaurante'); return document.getElementById('an').focus() }
+    btn.disabled=true; btn.innerHTML='<span class="spinner sm"></span>';
+    try{
+      R = await DB.createRestaurant({name:n, price:document.getElementById('ap').value.trim()});
+      dishes = document.getElementById('ae').checked ? await DB.addDishes(R.id, exampleDishes()) : [];
+      go('menu');
+    }catch(ex){ err.textContent=ex.message; err.hidden=false; btn.disabled=false; btn.textContent='Abrir mi cocina →' }
+  };
+  document.getElementById('ago').onclick=f;
+  document.getElementById('an').onkeydown=e=>{ if(e.key==='Enter') f() };
+}
+
+/* ---------- menú de hoy ---------- */
+function viewMenu(){
+  app.innerHTML = `
+    <section class="head">
+      <div>
+        <div class="kicker">${esc(fmtDate(todayISO(),{weekday:'long'}))} · ${esc(fmtDate(todayISO(),{day:'numeric',month:'long'}))}</div>
+        <h1>El menú <em>de hoy</em></h1>
+        <div id="status" class="status-row"></div>
+        ${user&&user.anon?`<button class="trial" onclick="go('ajustes')"><b>Modo prueba</b> sin cuenta · Guárdalo con tu correo para no perderlo →</button>`:''}
+      </div>
+    </section>
+    <div class="stats" id="stats"></div>
+    <p class="muted small" style="margin:10px 2px 0">Activa los platos que sirves hoy. Toca un plato para marcar sus alérgenos: un toque = <b style="color:var(--tomato)">contiene</b>, dos = <b style="color:var(--ochre)">trazas</b>, tres = nada. Todo se guarda y se publica solo.</p>
+    ${COURSES.map(([c,label,one])=>`
+      <section class="course">
+        <div class="course-hd"><h2>${label}</h2><span class="n" id="n-${c}"></span></div>
+        <div class="list" id="list-${c}">${dishes.filter(d=>d.course===c).map(dishHtml).join('')}</div>
+        <label class="add"><span class="plus">+</span><input placeholder="Añadir un ${one}…" onkeydown="if(event.key==='Enter'&&this.value.trim()){addDish('${c}',this.value.trim());this.value=''}" onblur="if(this.value.trim()){addDish('${c}',this.value.trim());this.value=''}"></label>
+      </section>`).join('')}`;
+}
+function renderStats(){
+  const el=document.getElementById('stats'); if(!el) return;
+  const t=todays();
+  el.innerHTML = COURSES.map(([c,l])=>`<div><b>${t.filter(d=>d.course===c).length}</b><span>${l.toLowerCase()} hoy</span></div>`).join('');
+  COURSES.forEach(([c])=>{ const n=document.getElementById('n-'+c); if(n){ const all=dishes.filter(d=>d.course===c); n.textContent = all.length ? `${all.filter(d=>d.on).length} de ${all.length} en carta hoy` : '' } });
+}
+function badges(d){
+  if(!d.c.length && !d.t.length) return `<span class="free">✓ Sin alérgenos</span>`;
+  return d.c.map(k=>`<span class="bd c" title="Contiene ${ALG_BY[k].n.toLowerCase()}">${icon(k)}</span>`).join('') +
+         d.t.filter(k=>!d.c.includes(k)).map(k=>`<span class="bd t" title="Trazas de ${ALG_BY[k].n.toLowerCase()}">${icon(k)}</span>`).join('');
+}
+function tileHtml(d,a){
+  const st = d.c.includes(a.k)?'c': d.t.includes(a.k)?'t':'';
+  return `<button class="tile ${st}" data-k="${a.k}" onclick="cycle('${d.id}','${a.k}',this)" aria-label="${a.n}: ${st==='c'?'contiene':st==='t'?'trazas':'no contiene'}">${st?`<span class="st">${st==='c'?'Contiene':'Trazas'}</span>`:''}${icon(a.k)}${a.n}</button>`;
+}
+function dishHtml(d){
+  const open = openId===d.id;
+  return `<article class="dish ${d.on?'':'off'} ${open?'open':''}" id="d-${d.id}">
+    <div class="row">
+      <label class="sw" title="${d.on?'En el menú de hoy':'Hoy no se sirve'}"><input type="checkbox" ${d.on?'checked':''} onchange="setOn('${d.id}',this.checked)" aria-label="Se sirve hoy"><span></span></label>
+      <div class="name" onclick="toggleOpen('${d.id}')"><strong class="${d.name?'':'ph'}">${esc(d.name||'Plato sin nombre')}</strong><div class="badges">${badges(d)}</div></div>
+      <button class="chev" onclick="toggleOpen('${d.id}')" aria-label="Editar alérgenos" aria-expanded="${open}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+    <div class="body"><div><div class="editor">
+      <input class="nm" value="${esc(d.name)}" placeholder="Nombre del plato" oninput="rename('${d.id}',this.value)" aria-label="Nombre del plato">
+      <div class="hint"><span class="k"><i style="background:var(--tomato)"></i>Contiene</span><span class="k"><i style="border:1.5px dashed var(--ochre)"></i>Puede contener trazas</span></div>
+      <div class="tiles">${ALG.map(a=>tileHtml(d,a)).join('')}</div>
+      <div class="ed-foot">
+        <button class="btn dark" onclick="toggleOpen('${d.id}')">Listo</button>
+        <button class="btn quiet" onclick="clearAlg('${d.id}')">Quitar todos</button>
+        <div class="sp"></div>
+        <button class="btn quiet" style="color:var(--tomato)" onclick="delDish('${d.id}')">Eliminar plato</button>
+      </div>
+    </div></div></div>
+  </article>`;
+}
+const findDish = id => dishes.find(d=>d.id===id);
+function rerenderRow(d){
+  const el=document.getElementById('d-'+d.id);
+  el.querySelector('.name').innerHTML = `<strong class="${d.name?'':'ph'}">${esc(d.name||'Plato sin nombre')}</strong><div class="badges">${badges(d)}</div>`;
+}
+function toggleOpen(id){
+  const prev=openId; openId = openId===id ? null : id;
+  if(prev && prev!==id){ const p=document.getElementById('d-'+prev); p&&p.classList.remove('open') }
+  const el=document.getElementById('d-'+id); el.classList.toggle('open', openId===id);
+  el.querySelector('.chev').setAttribute('aria-expanded', openId===id);
+}
+function setOn(id,val){ const d=findDish(id); d.on=val; document.getElementById('d-'+id).classList.toggle('off',!val); persist(DB.updateDish(id,{on:val})); touch() }
+function rename(id,val){ const d=findDish(id); d.name=val; rerenderRow(d); debounce('n'+id, ()=>persist(DB.updateDish(id,{name:val.trim()}))); touch() }
+function cycle(id,k,el){
+  const d=findDish(id);
+  if(d.c.includes(k)){ d.c=d.c.filter(x=>x!==k); d.t=[...d.t,k] }
+  else if(d.t.includes(k)) d.t=d.t.filter(x=>x!==k);
+  else d.c=[...d.c,k];
+  const tmp=document.createElement('div'); tmp.innerHTML=tileHtml(d,ALG_BY[k]); const nw=tmp.firstChild;
+  el.replaceWith(nw); nw.classList.add('bump'); nw.focus();
+  if(navigator.vibrate) navigator.vibrate(8);
+  rerenderRow(d);
+  debounce('a'+id, ()=>persist(DB.updateDish(id,{c:d.c, t:d.t})), 300); touch();
+}
+function clearAlg(id){ const d=findDish(id); d.c=[]; d.t=[]; document.getElementById('d-'+id).querySelector('.tiles').innerHTML=ALG.map(a=>tileHtml(d,a)).join(''); rerenderRow(d); persist(DB.updateDish(id,{c:[],t:[]})); touch() }
+async function addDish(course,name){
+  let d;
+  try{ d = await DB.addDish(R.id, {name, course, c:[], t:[], on:true, position:dishes.length}) }
+  catch(e){ return toast('No se ha podido añadir: '+e.message) }
+  dishes.push(d); flashSaved(); touch();
+  if(openId){ const p=document.getElementById('d-'+openId); p&&p.classList.remove('open') }
+  openId=d.id;
+  const tmp=document.createElement('div'); tmp.innerHTML=dishHtml(d); const el=tmp.firstChild; el.classList.add('new');
+  document.getElementById('list-'+course).appendChild(el);
+  renderStats(); toast(`«${name}» añadido. Marca ahora sus alérgenos.`);
+  setTimeout(()=>el.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'}),80);
+}
+function delDish(id){
+  const idx=dishes.findIndex(d=>d.id===id), d=dishes[idx];
+  const el=document.getElementById('d-'+id); el.classList.add('leaving');
+  setTimeout(async()=>{
+    el.remove(); dishes.splice(idx,1); if(openId===id) openId=null;
+    persist(DB.deleteDish(id)); touch();
+    toast(`Has eliminado «${d.name||'plato'}»`, {label:'Deshacer', fn:async()=>{
+      try{ const back=await DB.addDish(R.id, d); dishes.splice(idx,0,back); flashSaved(); touch(); viewMenu(); refreshStatus(); [...app.children].forEach(c=>c.style.animation='none') }
+      catch(e){ toast('No se ha podido recuperar: '+e.message) }
+    }});
+  }, 300);
+}
+
+/* ---------- barra inferior ---------- */
+function renderDock(){
+  const dock=document.getElementById('dock');
+  if(view!=='menu' || !R){ dock.innerHTML=''; dock.dataset.h=''; return }
+  const n=todays().length;
+  const html = `<div class="dock"><span class="cnt"><b>${n}</b>${n===1?'plato':'platos'} hoy</span>${isToday()
+    ? `<button class="btn red" onclick="go('qr')">Cartel QR →</button>`
+    : `<button class="btn red" onclick="publishToday()">Publicar hoy</button>`}</div>`;
+  if(dock.dataset.h!==html){ const had=!!dock.innerHTML; dock.innerHTML=html; dock.dataset.h=html; if(had) dock.firstChild.style.animation='none' }
+}
+
+/* ---------- cartel con QR (fijo: no cambia nunca) ---------- */
+function viewQR(){
+  const on=todays(), url=clientUrl(); let img='';
+  if(window.qrcode){ const q=qrcode(0,'M'); q.addData(url); q.make(); img=q.createDataURL(6,1) }
+  const isLocal = location.protocol==='file:' || /^(localhost|127\.|\[::1\])/.test(location.hostname);
+  const alg = d => `<span class="al">${d.c.map(k=>icon(k)).join('')}${d.t.filter(k=>!d.c.includes(k)).map(k=>icon(k,'tr')).join('')}</span>`;
+  app.innerHTML = `
+    <section class="noprint"><div class="kicker">Cartel para la carta</div><h1>Imprímelo <em>una vez</em>.</h1></section>
+    <div class="qr-grid">
+      <div class="poster-wrap"><div class="poster" id="poster">
+        <div class="p-top"><span>${esc(fmtDate(todayISO(),{weekday:'long',day:'numeric',month:'long'}))}</span><span>${esc(R.price||'')}</span></div>
+        <div class="p-title">Menú del día</div>
+        <div class="p-rest">${esc(R.name)}</div>
+        <div class="p-rule"></div>
+        ${on.length ? COURSES.map(([c,l])=>{ const ds=on.filter(d=>d.course===c); return ds.length?`<div class="p-course">${l}</div>${ds.map(d=>`<div class="p-dish"><span>${esc(d.name)}</span><span class="lead-dots"></span>${alg(d)}</div>`).join('')}`:'' }).join('') : '<p class="muted" style="text-align:center">Activa platos en «Menú de hoy» para que salgan aquí.</p>'}
+        <div class="p-qr">${img?`<img src="${img}" alt="Código QR del menú">`:'<div style="width:118px;height:118px;display:grid;place-items:center;font-size:12px;text-align:center" class="muted">Sin conexión para generar el QR</div>'}
+          <div><b>¿Tienes alergias?</b><span>Escanea con la cámara del móvil y te decimos qué platos puedes comer hoy.</span></div></div>
+        <div class="p-legend">Iconos: alérgenos que contiene cada plato · Iconos claros: puede contener trazas</div>
+      </div></div>
+      <aside class="side">
+        <h2>Cómo funciona</h2>
+        <ol class="steps">
+          <li><span><b>Este QR es para siempre.</b> Imprímelo una vez (o solo el código) y pégalo junto a la pizarra o la carta.</span></li>
+          <li>Cada día marcas aquí los platos y sus alérgenos. El cliente que escanea ve siempre el menú de hoy.</li>
+          <li>Si cambias un plato a mitad de servicio, quien tenga el menú abierto lo ve al momento.</li>
+        </ol>
+        ${DB.mode==='demo'?`<div class="warn"><b>Modo demo:</b> los datos se guardan solo en este navegador. Para que funcione en el móvil de tus clientes hay que conectar la base de datos y publicar la web.</div>`:isLocal?`<div class="warn">Estás usando la app desde tu ordenador. Para que el QR abra en el móvil de tus clientes, publica la web.</div>`:''}
+        <div class="actions">
+          <button class="btn red" onclick="window.print()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><path d="M6 14h12v7H6z"/></svg>Imprimir cartel</button>
+          <button class="btn" onclick="navigator.clipboard.writeText(this.dataset.u).then(()=>toast('Enlace copiado: pégalo en tu Instagram o Google Maps'))" data-u="${esc(url)}">Copiar enlace del menú</button>
+        </div>
+      </aside>
+    </div>`;
+}
+
+/* ---------- ajustes ---------- */
+function viewAjustes(){
+  app.innerHTML = `
+    <section><div class="kicker">Ajustes</div><h1>${esc(R.name)}</h1></section>
+    <div class="panel">
+      <div class="field"><label for="cn">Nombre del restaurante</label><input id="cn" value="${esc(R.name)}"></div>
+      <div class="field"><label for="cp">Precio del menú</label><input id="cp" value="${esc(R.price||'')}" placeholder="13,50 €"></div>
+      <p class="muted small" style="margin:0">Los cambios se guardan solos.</p>
+    </div>
+    ${user.anon?`<form class="panel" id="up" novalidate>
+      <div><b>Guarda tu restaurante</b><p class="muted small" style="margin:4px 0 0">Estás probando sin cuenta: si cierras sesión o cambias de navegador, lo pierdes. Ponle un correo y una contraseña y se queda todo tal cual.</p></div>
+      <div class="field"><label for="ue">Correo electrónico</label><input id="ue" type="email" autocomplete="email" placeholder="cocina@turestaurante.es"></div>
+      <div class="field"><label for="upw">Contraseña</label><input id="upw" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></div>
+      <div class="err" id="err" hidden></div>
+      <div><button class="btn red" id="upb">Guardar con mi correo</button></div>
+    </form>`:''}
+    <div class="panel">
+      <div><b>Tu cuenta</b><p class="muted small" style="margin:4px 0 0">${user.anon?'Cuenta de prueba (sin correo)':esc(user.email)} · ${dishes.length} platos guardados en tu biblioteca${DB.mode==='demo'?' · <b>modo demo</b> (solo en este navegador)':''}.</p></div>
+      <div><button class="btn quiet" style="color:var(--tomato);padding-left:0" onclick="logout()">${user.anon?'Salir y borrar la prueba':'Cerrar sesión'}</button></div>
+    </div>`;
+  const up=document.getElementById('up');
+  if(up) up.onsubmit=async e=>{
+    e.preventDefault(); const b=document.getElementById('upb'), err=document.getElementById('err'); err.hidden=true; b.disabled=true;
+    try{
+      const em=document.getElementById('ue').value.trim(), r=await DB.upgrade(em, document.getElementById('upw').value);
+      user={...user, email:em, anon:false}; viewAjustes(); toast(r.needsConfirm?'Te hemos enviado un correo para confirmarlo':'¡Guardado! Ya puedes entrar con tu correo');
+    }catch(ex){ err.textContent=ex.message; err.hidden=false; b.disabled=false }
+  };
+  const upd = (k,v) => { R[k]=v; debounce('r'+k, ()=>persist(DB.updateRestaurant(R.id,{[k]:v}))) };
+  document.getElementById('cn').oninput=e=>{ const v=e.target.value; if(!v.trim()) return; upd('name',v.trim()); document.querySelector('h1').textContent=v; document.getElementById('avatar').textContent=(v.trim()[0]||'·').toUpperCase() };
+  document.getElementById('cp').oninput=e=>upd('price',e.target.value.trim());
+}
+async function logout(){ if(user&&user.anon&&!confirm('Si sales, se pierde el restaurante de prueba. ¿Salir?')) return; await DB.signOut(); user=null; R=null; dishes=[]; authMode='login'; go('entrar') }
+
+/* ---------- arranque ---------- */
+async function boot(){
+  go('cargando');
+  try{
+    const s = await DB.session();
+    if(!s) return go('entrar');
+    user = s.user;
+    R = await DB.myRestaurant();
+    if(!R) return go('alta');
+    dishes = await DB.dishes(R.id);
+    go('menu');
+  }catch(e){ app.innerHTML=`<div class="loading">No se ha podido conectar: ${esc(e.message)}<br><button class="btn" style="margin-top:14px" onclick="boot()">Reintentar</button></div>` }
+}
+boot();
+document.fonts && document.fonts.ready.then(moveInd);
+</script>
+</body>
+</html>

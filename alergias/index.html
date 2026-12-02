@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12352b">
+<title>menúseguro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../comun/config.js"></script>
+<script src="../comun/alergenos.js"></script>
+<script src="../comun/datos.js"></script>
+<style>
+:root{
+  --forest:#12352b; --forest-2:#1b4a3c; --forest-3:#2a6150; --mint:#bfe8cf; --lime:#d9f26b;
+  --cream:#f5f1e8; --card:#fffdf8; --ink:#17201c; --ink-2:#4d5853; --ink-3:#86908b; --line:#e3ded2; --line-2:#cfc8b8;
+  --ok:#1d8a57; --ok-soft:#dcf1e4; --warn:#b97a0c; --warn-soft:#f8ecd0; --bad:#c4442a; --bad-soft:#f9e0d8;
+  --serif:"Fraunces", Georgia, serif; --sans:"Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1);
+}
+*{box-sizing:border-box} [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+button,input{font:inherit;color:inherit} button{cursor:pointer}
+a{color:inherit}
+.ico{width:22px;height:22px;flex:none}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.shell{max-width:560px;margin:0 auto;min-height:100vh;position:relative}
+.serif{font-family:var(--serif)}
+.muted{color:var(--ink-3)} .small{font-size:13.5px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes float{50%{transform:translateY(-10px) rotate(6deg)}}
+.enter>*{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*60ms)}
+
+/* ---------- botones ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:999px;padding:15px 22px;font-weight:650;font-size:16px;transition:transform .15s var(--ease), box-shadow .25s, background .2s;text-decoration:none}
+.btn:active{transform:scale(.97)}
+.btn.lime{background:var(--lime);color:var(--forest)}
+.btn.lime:hover{box-shadow:0 10px 30px -10px rgba(217,242,107,.8)}
+.btn.forest{background:var(--forest);color:var(--cream)}
+.btn.forest:hover{box-shadow:0 10px 26px -12px rgba(18,53,43,.8)}
+.btn.line{background:transparent;border:1.5px solid var(--line-2);color:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink-2);padding:10px 12px}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.35;pointer-events:none}
+
+/* ---------- top bar ---------- */
+.bar{display:flex;align-items:center;gap:10px;padding:16px 20px}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none}
+.logo-mark{width:26px;height:26px;color:var(--lime)}
+.word{font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:-.02em}
+.word i{font-weight:400}
+.sp{flex:1}
+.av{width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(255,255,255,.25);background:var(--forest-2);color:var(--cream);font-family:var(--serif);font-weight:600;display:grid;place-items:center}
+.light .bar .logo-mark{color:var(--forest)}
+.light .av{background:var(--forest);border-color:transparent}
+
+/* ---------- bienvenida / registro (fondo oscuro) ---------- */
+.dark{background:var(--forest);color:var(--cream);min-height:100vh;position:relative;overflow:hidden}
+.dark::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 400px at 85% -10%, rgba(217,242,107,.16), transparent 60%), radial-gradient(500px 500px at -10% 110%, rgba(191,232,207,.12), transparent 60%);pointer-events:none}
+.floaters{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.floaters span{position:absolute;color:rgba(191,232,207,.28);animation:float 7s ease-in-out infinite}
+.floaters .ico{width:34px;height:34px}
+.welcome{position:relative;padding:8vh 24px 40px;display:flex;flex-direction:column;min-height:calc(100vh - 70px)}
+.welcome h1{font-family:var(--serif);font-weight:400;font-size:clamp(48px,14vw,76px);line-height:.95;letter-spacing:-.045em;margin:auto 0 18px;font-variation-settings:"opsz" 144}
+.welcome h1 em{color:var(--lime)}
+.welcome p{color:rgba(245,241,232,.75);font-size:18px;max-width:420px;margin:0 0 32px}
+.invite{display:inline-flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:8px 14px 8px 8px;font-size:14px;margin-bottom:8px;align-self:flex-start}
+.invite b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--lime);color:var(--forest);font-family:var(--serif)}
+
+.steps{position:relative;padding:4px 24px 120px}
+.progress{display:flex;gap:6px;margin:6px 0 30px}
+.progress i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
+.progress i::after{content:"";position:absolute;inset:0;background:var(--lime);transform:scaleX(0);transform-origin:left;transition:transform .6s var(--ease)}
+.progress i.on::after{transform:scaleX(1)}
+.step-n{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--mint);font-weight:700}
+.steps h2{font-family:var(--serif);font-weight:400;font-size:38px;line-height:1.02;letter-spacing:-.03em;margin:10px 0 10px}
+.steps h2 em{color:var(--lime)}
+.steps .sub{color:rgba(245,241,232,.7);margin:0 0 26px}
+.slide-in{animation:slideIn .5s var(--ease) both}
+.slide-back{animation:slideBack .5s var(--ease) both}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}}
+@keyframes slideBack{from{opacity:0;transform:translateX(-40px)}}
+.big-input{width:100%;background:transparent;border:none;border-bottom:2px solid rgba(255,255,255,.25);color:var(--cream);font-family:var(--serif);font-size:40px;padding:6px 0 10px;letter-spacing:-.02em;transition:border-color .3s}
+.big-input::placeholder{color:rgba(245,241,232,.25)}
+.big-input:focus{outline:none;border-color:var(--lime)}
+.atiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (min-width:480px){.atiles{grid-template-columns:repeat(4,1fr)}}
+.at{position:relative;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);border-radius:18px;padding:16px 6px 12px;color:rgba(245,241,232,.82);display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;font-weight:600;line-height:1.15;text-align:center;transition:background .25s, border-color .25s, color .25s, transform .2s}
+.at .ico{width:30px;height:30px}
+.at:hover{background:rgba(255,255,255,.08)}
+.at .ck{position:absolute;top:7px;right:7px;width:20px;height:20px;border-radius:50%;background:var(--forest);display:grid;place-items:center;transform:scale(0);transition:transform .35s var(--spring)}
+.at.sel{background:var(--lime);border-color:var(--lime);color:var(--forest)}
+.at.sel .ck{transform:scale(1)}
+.at.sel{animation:pop .35s var(--spring)}
+.light .at{border-color:var(--line);background:var(--card);color:var(--ink-2)}
+.light .at:hover{background:#fff}
+.light .at.sel{background:var(--forest);border-color:var(--forest);color:var(--cream)}
+.light .at .ck{background:var(--lime)}
+.choice{display:block;width:100%;text-align:left;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);border-radius:20px;padding:18px 18px 18px 58px;position:relative;margin-bottom:12px;color:var(--cream);transition:.25s}
+.choice b{display:block;font-family:var(--serif);font-weight:500;font-size:21px;letter-spacing:-.01em;margin-bottom:3px}
+.choice span{color:rgba(245,241,232,.7);font-size:14.5px}
+.choice::before{content:"";position:absolute;left:18px;top:20px;width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.35);transition:.3s var(--spring)}
+.choice.sel{border-color:var(--lime);background:rgba(217,242,107,.08)}
+.choice.sel::before{border:7px solid var(--lime)}
+.light .choice{border-color:var(--line);background:var(--card);color:var(--ink)}
+.light .choice span{color:var(--ink-2)}
+.light .choice::before{border-color:var(--line-2)}
+.light .choice.sel{border-color:var(--forest);background:#fff}
+.light .choice.sel::before{border-color:var(--forest)}
+.foot{position:fixed;left:0;right:0;bottom:0;padding:16px 24px calc(16px + env(safe-area-inset-bottom));z-index:10;background:linear-gradient(to top, var(--forest) 60%, transparent)}
+.foot .in{max-width:512px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.light .foot{background:linear-gradient(to top, var(--cream) 60%, transparent)}
+
+/* ---------- escaneo ---------- */
+.scan{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;text-align:center}
+.paper{width:190px;height:240px;background:var(--card);border-radius:10px;padding:22px 20px;position:relative;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);transform:rotate(-3deg);animation:rise .6s var(--spring) both}
+.paper i{display:block;height:7px;border-radius:4px;background:#e4ddcc;margin:10px 0}
+.paper i.t{height:12px;width:60%;margin:0 auto 18px;background:#d3c9b3}
+.paper i.ok{background:var(--ok-soft)} .paper i.bad{background:var(--bad-soft)}
+.paper .beam{position:absolute;left:0;right:0;height:60px;top:-60px;background:linear-gradient(to bottom, transparent, rgba(217,242,107,.55));border-bottom:2px solid var(--lime);animation:beam 1.1s ease-in-out infinite}
+@keyframes beam{to{top:100%}}
+.scan h3{font-family:var(--serif);font-weight:400;font-size:28px;margin:34px 0 6px;letter-spacing:-.02em}
+.scan p{color:rgba(245,241,232,.7);margin:0}
+.ticks{display:flex;gap:8px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.ticks span{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;color:var(--mint);animation:popIn .45s var(--spring) both}
+@keyframes popIn{from{opacity:0;transform:scale(.4)}}
+
+/* ---------- resultado ---------- */
+.rhead{background:var(--forest);color:var(--cream);padding:0 0 30px;border-radius:0 0 30px 30px;position:relative;overflow:hidden}
+.rhead::before{content:"";position:absolute;inset:0;background:radial-gradient(500px 300px at 100% 0, rgba(217,242,107,.14), transparent 60%);pointer-events:none}
+.rhead .in{padding:6px 22px 0;position:relative}
+.rdate{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mint);font-weight:700}
+.rname{font-family:var(--serif);font-weight:400;font-size:clamp(36px,10vw,50px);line-height:1;letter-spacing:-.035em;margin:8px 0 22px}
+.verdict{display:flex;align-items:flex-end;gap:14px}
+.verdict .num{font-family:var(--serif);font-size:84px;line-height:.8;letter-spacing:-.05em;color:var(--lime);font-variant-numeric:tabular-nums}
+.verdict .num small{font-size:32px;color:rgba(245,241,232,.45);letter-spacing:-.02em}
+.verdict p{margin:0 0 4px;color:rgba(245,241,232,.85);font-size:15.5px;line-height:1.35}
+.meter{display:flex;gap:3px;height:10px;margin-top:20px;border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;border-radius:3px;transform:scaleX(0);transform-origin:left;animation:grow .9s var(--ease) forwards}
+@keyframes grow{to{transform:scaleX(1)}}
+.meter .ok{background:var(--lime)} .meter .warn{background:#f2b84b} .meter .bad{background:rgba(255,255,255,.18)}
+.mleg{display:flex;gap:16px;margin-top:10px;font-size:13px;color:rgba(245,241,232,.75);flex-wrap:wrap}
+.mleg span{display:inline-flex;align-items:center;gap:6px}
+.mleg i{width:9px;height:9px;border-radius:3px;display:inline-block}
+.forwho{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:16px;font-size:13px;color:rgba(245,241,232,.7)}
+.forwho .pill{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.08);border-radius:99px;padding:4px 10px 4px 6px;color:var(--cream)}
+.forwho .pill .ico{width:16px;height:16px}
+.forwho button{background:none;border:none;color:var(--lime);font-weight:650;padding:4px 6px;text-decoration:underline;text-underline-offset:3px}
+
+.seg{display:inline-flex;background:#ebe5d8;border-radius:999px;padding:4px;position:relative;margin:22px 20px 4px}
+.seg button{position:relative;z-index:1;background:none;border:none;padding:9px 16px;font-weight:650;font-size:14.5px;color:var(--ink-2);transition:color .3s}
+.seg button.on{color:var(--cream)}
+.seg .knob{position:absolute;top:4px;bottom:4px;border-radius:999px;background:var(--forest);transition:left .45s var(--spring), width .45s var(--spring)}
+.course{padding:0 20px}
+.course h4{font-family:var(--serif);font-style:italic;font-weight:400;font-size:24px;margin:24px 0 10px;letter-spacing:-.01em;display:flex;align-items:baseline;gap:10px}
+.course h4 span{font-family:var(--sans);font-style:normal;font-size:13px;color:var(--ink-3)}
+.dc{background:var(--card);border-radius:20px;margin-bottom:10px;border:1px solid var(--line);overflow:hidden;transition:transform .2s, box-shadow .3s, opacity .3s;animation:rise .55s var(--ease) both;animation-delay:calc(var(--i,0)*70ms + 250ms)}
+.dc .top{display:flex;align-items:center;gap:14px;padding:16px 16px;cursor:pointer;width:100%;background:none;border:none;text-align:left}
+.dc .mark{width:40px;height:40px;border-radius:14px;flex:none;display:grid;place-items:center}
+.dc .mark svg{width:22px;height:22px}
+.dc.ok .mark{background:var(--ok-soft);color:var(--ok)}
+.dc.warn .mark{background:var(--warn-soft);color:var(--warn)}
+.dc.bad .mark{background:var(--bad-soft);color:var(--bad)}
+.dc .nm{flex:1;min-width:0}
+.dc .nm b{display:block;font-size:17px;font-weight:650;line-height:1.25}
+.dc .nm span{font-size:13.5px;font-weight:600}
+.dc.ok .nm span{color:var(--ok)} .dc.warn .nm span{color:var(--warn)} .dc.bad .nm span{color:var(--bad)}
+.dc.bad{background:transparent;border-style:dashed}
+.dc.bad .nm b{color:var(--ink-2)}
+.dc .chev{color:var(--ink-3);transition:transform .4s var(--spring)}
+.dc.open .chev{transform:rotate(180deg)}
+.dc .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--ease)}
+.dc.open .more{grid-template-rows:1fr}
+.dc .more>div{overflow:hidden}
+.dc .more .pad{padding:0 16px 16px 70px}
+.agl{display:flex;flex-wrap:wrap;gap:6px}
+.ag{display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:5px 10px 5px 7px;font-size:13px;font-weight:600;background:#f0ebe0;color:var(--ink-2)}
+.ag .ico{width:17px;height:17px}
+.ag.c{background:var(--bad);color:#fff} .ag.t{background:var(--warn-soft);color:#7a5108;outline:1.5px dashed var(--warn);outline-offset:-1.5px}
+.disc{margin:26px 20px 0;padding:14px 16px;border-radius:16px;background:#ebe5d8;font-size:13.5px;color:var(--ink-2);display:flex;gap:10px}
+.empty{padding:30px 20px;text-align:center;color:var(--ink-2)}
+.fab{position:fixed;right:max(16px, calc(50% - 264px));bottom:calc(18px + env(safe-area-inset-bottom));z-index:12;box-shadow:0 14px 30px -10px rgba(18,53,43,.6);animation:rise .6s 1s var(--spring) both}
+
+/* ---------- inicio ---------- */
+.home{padding:0 20px 120px}
+.hi{font-family:var(--serif);font-weight:400;font-size:42px;line-height:1;letter-spacing:-.035em;margin:10px 0 24px}
+.hi em{color:var(--forest-3)}
+.idcard{position:relative;border-radius:26px;padding:22px;background:var(--forest);color:var(--cream);overflow:hidden;cursor:pointer;border:none;width:100%;text-align:left;transition:transform .3s var(--spring), box-shadow .3s;box-shadow:0 24px 40px -24px rgba(18,53,43,.8)}
+.idcard:hover{transform:translateY(-3px) rotate(-.4deg)}
+.idcard::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;border:30px solid rgba(217,242,107,.1)}
+.idcard .lbl{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mint);font-weight:700}
+.idcard .who{font-family:var(--serif);font-size:30px;letter-spacing:-.02em;margin:6px 0 16px}
+.idcard .icons{display:flex;flex-wrap:wrap;gap:8px}
+.idcard .icons span{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.09);padding:6px 11px 6px 8px;border-radius:99px;font-size:13.5px;font-weight:600}
+.idcard .icons .ico{width:18px;height:18px;color:var(--lime)}
+.idcard .cta{display:flex;align-items:center;gap:8px;margin-top:18px;font-size:14px;color:var(--lime);font-weight:650}
+.howto{display:flex;gap:18px;align-items:center;margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.howto b{font-family:var(--serif);font-weight:500;font-size:20px;display:block;letter-spacing:-.01em;margin-bottom:2px}
+.howto p{margin:0;color:var(--ink-2);font-size:14.5px}
+.phone{width:58px;height:96px;border-radius:14px;border:2.5px solid var(--forest);position:relative;flex:none;display:grid;place-items:center;animation:tilt 4s ease-in-out infinite}
+@keyframes tilt{50%{transform:rotate(-8deg) translateY(-3px)}}
+.phone .q{width:30px;height:30px;background:conic-gradient(var(--forest) 0 25%, transparent 0 50%, var(--forest) 0 75%, transparent 0);background-size:10px 10px;border-radius:3px;position:relative;overflow:hidden}
+.phone .q::after{content:"";position:absolute;left:-4px;right:-4px;height:3px;background:var(--lime);box-shadow:0 0 8px var(--lime);animation:sweep 1.6s ease-in-out infinite alternate}
+@keyframes sweep{from{top:0}to{top:27px}}
+.sec{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--ink-3);margin:30px 0 10px}
+.recent a{display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line);text-decoration:none;transition:padding .25s var(--ease)}
+.recent a:hover{padding-left:10px}
+.recent .ini{width:42px;height:42px;border-radius:14px;background:#ebe5d8;display:grid;place-items:center;font-family:var(--serif);font-size:19px;color:var(--forest)}
+.recent .t{flex:1}
+.recent .t b{display:block;font-weight:650}
+.recent .t span{font-size:13px;color:var(--ink-3)}
+
+/* ---------- perfil ---------- */
+.profile{padding:0 20px 130px}
+.profile h1{font-family:var(--serif);font-weight:400;font-size:40px;letter-spacing:-.03em;margin:10px 0 20px}
+.field{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.field label{font-size:12px;color:var(--ink-3);font-weight:600;display:block}
+.field input{width:100%;border:none;background:transparent;font-size:18px;padding:2px 0 4px;font-weight:600}
+.field input:focus{outline:none}
+
+/* ---------- tarjeta para el camarero ---------- */
+.waiter{position:fixed;inset:0;z-index:50;background:var(--cream);overflow:auto;animation:fade .3s both}
+.waiter .in{max-width:620px;margin:0 auto;padding:22px 24px 40px;animation:rise .5s .05s var(--ease) both}
+.waiter .tg{display:inline-flex;background:#ebe5d8;border-radius:99px;padding:3px}
+.waiter .tg button{border:none;background:none;padding:7px 14px;border-radius:99px;font-weight:700;font-size:13px;color:var(--ink-2)}
+.waiter .tg button.on{background:var(--forest);color:var(--cream)}
+.waiter h2{font-family:var(--serif);font-weight:400;font-size:clamp(40px,11vw,64px);line-height:.98;letter-spacing:-.04em;margin:34px 0 26px}
+.waiter ul{list-style:none;padding:0;margin:0}
+.waiter li{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1.5px solid var(--ink);font-family:var(--serif);font-size:clamp(26px,7vw,36px);letter-spacing:-.02em}
+.waiter li .ico{width:38px;height:38px;color:var(--bad)}
+.waiter .note{margin-top:24px;padding:16px 18px;border-radius:16px;background:var(--bad-soft);color:#7d2a17;font-size:18px;font-weight:600}
+.waiter .thanks{font-family:var(--serif);font-style:italic;font-size:22px;color:var(--ink-2);margin-top:22px}
+
+.toast{position:fixed;left:50%;bottom:100px;transform:translate(-50%,20px);background:var(--ink);color:var(--cream);padding:11px 18px;border-radius:14px;font-size:14.5px;z-index:60;opacity:0;transition:.35s var(--spring);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- cuentas / carga / directo ---------- */
+.dlabel{display:block;font-size:13px;font-weight:600;color:var(--mint);margin:16px 0 6px}
+.dinput{width:100%;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.16);border-radius:14px;color:var(--cream);font-size:17px;padding:14px 16px;transition:border-color .25s}
+.dinput:focus{outline:none;border-color:var(--lime)}
+.derr{margin-top:14px;background:rgba(196,68,42,.18);border:1px solid rgba(255,140,110,.35);color:#ffd5c8;border-radius:12px;padding:10px 13px;font-size:14px;font-weight:600}
+.spinner{width:30px;height:30px;border-radius:50%;border:3px solid rgba(255,255,255,.18);border-top-color:var(--lime);animation:spin .8s linear infinite;display:inline-block}
+.spinner.sm{width:18px;height:18px;border-width:2.5px}
+.spinner.dark{border-color:rgba(18,53,43,.25);border-top-color:var(--forest)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.demo{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--forest);background:var(--lime);border-radius:6px;padding:2px 6px;margin-left:4px;cursor:help}
+.live{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;color:var(--mint);margin-right:6px}
+.live b{font-weight:650}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--lime);animation:livep 1.8s infinite}
+@media (max-width:420px){.live b{display:none}}
+@keyframes livep{0%{box-shadow:0 0 0 0 rgba(217,242,107,.6)}100%{box-shadow:0 0 0 9px rgba(217,242,107,0)}}
+.oldnote{margin-top:16px;background:rgba(242,184,75,.15);border:1px solid rgba(242,184,75,.4);border-radius:14px;padding:10px 14px;font-size:14px}
+.saved{font-size:13px;color:var(--ok);font-weight:650;opacity:0;transition:opacity .3s}
+.saved.on{opacity:1}
+
+/* ---------- menú público (sin cuenta) ---------- */
+.btn.sm{padding:8px 14px;font-size:14px}
+.gsub{margin:-10px 0 0;color:rgba(245,241,232,.75);font-size:15px}
+.upsell{display:flex;gap:14px;align-items:center;margin-top:22px;padding:16px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.up-ico{width:42px;height:42px;border-radius:14px;background:var(--lime);color:var(--forest);display:grid;place-items:center;flex:none}
+.up-ico svg{width:22px;height:22px}
+.up-txt b{display:block;font-family:var(--serif);font-weight:500;font-size:20px;letter-spacing:-.01em}
+.up-txt span{font-size:14px;color:rgba(245,241,232,.75)}
+.up-btns{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.legend{display:flex;gap:8px;flex-wrap:wrap;padding:20px 20px 0}
+.legend .ag{font-size:12px}
+.gc{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:10px;animation:rise .55s var(--ease) both;animation-delay:calc(var(--i,0)*60ms + 100ms)}
+.gc b{display:block;font-size:17px;font-weight:650;line-height:1.25;margin-bottom:10px}
+.ag.tn{background:transparent;outline:1.5px dashed var(--line-2);outline-offset:-1.5px;color:var(--ink-3)}
+.noalg{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:650;color:var(--ok)}
+.noalg svg{width:16px;height:16px}
+.gfoot{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:center;z-index:12;pointer-events:none;animation:rise .6s .8s var(--spring) both}
+.gfoot .btn{pointer-events:auto;box-shadow:0 14px 30px -10px rgba(18,53,43,.6)}
+.gfoot .btn svg{width:18px;height:18px;color:var(--lime)}
+.dc .mini{display:flex!important;gap:4px;margin-top:7px;flex-wrap:wrap}
+.dc .mini i{width:24px;height:24px;border-radius:7px;display:grid;place-items:center;background:#f0ebe0;color:var(--ink-3)}
+.dc .mini i .ico{width:15px;height:15px}
+.dc .mini i.c{background:var(--bad);color:#fff}
+.dc .mini i.t{background:var(--warn-soft);color:var(--warn);outline:1.5px dashed var(--warn);outline-offset:-1.5px}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation:none!important;transition:none!important} .meter i{transform:none} }
+</style>
+</head>
+<body>
+<div class="shell" id="root"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const DB = createDB('alergia');
+const L = store('msa.');                 // solo para cosas locales: borrador y últimos menús
+const root = document.getElementById('root');
+let P=null, email=null;                  // perfil del usuario conectado
+let rid=null, scanned=null, unwatch=null;
+let draft = L.get('draft', {name:'', allergens:[], traces:false}), step=0;
+let filter='mine';
+
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+const BANG  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v8"/><path d="M12 18.5h.01" stroke-width="3.2"/></svg>';
+const CHEV  = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+const SMALLCK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const brandHtml = () => `<a class="brand" href="#" onclick="event.preventDefault();home()">${LOGO}<span class="word">menú<i>seguro</i></span></a>${DB.mode==='demo'?'<span class="demo" title="Sin base de datos conectada: todo se guarda solo en este navegador">demo</span>':''}`;
+
+function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2600) }
+const theme = t => { document.body.style.background = t==='dark' ? 'var(--forest)' : 'var(--cream)'; document.querySelector('meta[name=theme-color]').content = t==='dark' ? '#12352b' : '#f5f1e8' };
+const stagger = el => { [...el.children].forEach((c,i)=>c.style.setProperty('--i',i)); el.classList.add('enter') };
+const initials = n => (String(n||'').trim()[0]||'·').toUpperCase();
+const saveDraft = () => L.set('draft', draft);
+function stopWatch(){ if(unwatch){ unwatch(); unwatch=null } }
+function loading(msg){ theme('dark'); root.innerHTML=`<div class="dark"><div class="scan"><span class="spinner"></span><p style="margin-top:16px">${esc(msg)}</p></div></div>` }
+function fatal(title, text){ theme('dark'); root.innerHTML=`<div class="dark"><div class="bar">${brandHtml()}</div><div class="welcome"><h1>${title}</h1><p>${esc(text)}</p><button class="btn lime block" onclick="clearHash();boot()">Ir al inicio</button></div></div>` }
+
+/* ---------- arranque y rutas ---------- */
+async function boot(){
+  stopWatch(); scanned=null; rid=null;
+  const h=location.hash;
+  const mr=h.match(/^#r=([\w-]+)/), mm=h.match(/^#m=(.+)$/);
+  if(mr) rid=mr[1];
+  if(mm){ try{ scanned=decodeMenu(mm[1]) }catch{ return fatal('Este QR <em>no se lee</em>.','Puede que esté dañado o incompleto. Pide en el restaurante que lo vuelvan a imprimir.') } }
+  loading('Un momento…');
+  try{
+    const s=await DB.session();
+    email = s ? s.user.email : null;
+    P = s ? await DB.profile() : null;
+    if(s && !P && draft.name && draft.allergens.length){ await DB.saveProfile(draft); P={...draft}; L.del('draft') }
+    if(rid || scanned) return openMenu();          // con o sin cuenta: el QR siempre enseña el menú
+    if(!s){ step=0; return onboarding() }
+    if(!P){ step=1; return onboarding() }
+    home();
+  }catch(e){ fatal('Sin <em>conexión</em>.', e.message) }
+}
+function afterLogin(){ if(rid || scanned) return openMenu(); home() }
+addEventListener('hashchange', boot);
+function clearHash(){ if(location.hash) history.replaceState(null,'',location.pathname+location.search) }
+
+/* ---------- registro: 3 pasos de perfil + cuenta ---------- */
+function onboarding(dir='in'){
+  theme('dark'); window.scrollTo(0,0);
+  const logged = !!email;
+  const total = logged ? 3 : 4;
+  if(step===0){
+    const fl = ALG.map((a,i)=>`<span style="left:${(i*37)%92+2}%;top:${(i*53)%70+4}%;animation-delay:${-i*0.6}s">${icon(a.k)}</span>`).join('');
+    root.innerHTML = `<div class="dark"><div class="floaters">${fl}</div><div class="bar">${brandHtml()}</div>
+      <div class="welcome">
+        ${rid||scanned?`<div class="invite"><b>✓</b><span>Has escaneado el menú de un restaurante</span></div>`:''}
+        <h1>Come fuera<br><em>tranquilo</em>.</h1>
+        <p>Dinos a qué eres alérgico una sola vez. Después, escanea el QR del menú del día y verás al momento qué platos son para ti.</p>
+        <button class="btn lime block" onclick="step=1;onboarding()">Crear mi perfil · 30 segundos</button>
+        <button class="btn ghost block" style="color:var(--mint);margin-top:8px" onclick="loginView()">Ya tengo cuenta</button>
+      </div></div>`;
+    stagger(root.querySelector('.welcome'));
+    return;
+  }
+  const steps = {
+    1: {t:`¿Cómo te <em>llamas</em>?`, s:'Lo usaremos para tu tarjeta de alergias.', body:`<input class="big-input" id="nm" placeholder="Tu nombre" value="${esc(draft.name)}" autocomplete="given-name" enterkeyhint="next">`},
+    2: {t:`¿Qué <em>no puedes</em> comer?`, s:'Marca todos los que te afecten. Son los 14 alérgenos que los restaurantes deben declarar por ley.', body:`<div class="atiles" id="tiles">${ALG.map(a=>tileA(a,draft.allergens)).join('')}</div>`},
+    3: {t:`¿Y las <em>trazas</em>?`, s:'Algunos platos no llevan el ingrediente, pero se cocinan donde podría haber restos.', body:choices(draft.traces)},
+    4: {t:`Guarda tu <em>perfil</em>`, s:'Con tu cuenta, tus alergias te acompañan en cualquier móvil. Si solo quieres probar, sigue sin cuenta.', body:`<form id="acc" novalidate>
+          <label class="dlabel" for="em">Correo electrónico</label><input class="dinput" id="em" type="email" autocomplete="email" placeholder="tu@correo.com">
+          <label class="dlabel" for="pw">Contraseña</label><input class="dinput" id="pw" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+          <div class="derr" id="err" hidden></div>
+          <button type="button" class="btn ghost block" id="skip" style="color:var(--mint);margin-top:14px;border:1.5px dashed rgba(255,255,255,.2)">Seguir sin cuenta · solo en este móvil</button></form>`},
+  }[step];
+  const last = step===total;
+  root.innerHTML = `<div class="dark"><div class="bar">${brandHtml()}</div>
+    <div class="steps"><div class="progress">${Array.from({length:total},(_,i)=>`<i class="${i<step?'on':''}"></i>`).join('')}</div>
+      <div class="${dir==='in'?'slide-in':'slide-back'}">
+        <div class="step-n">Paso ${step} de ${total}</div><h2>${steps.t}</h2><p class="sub">${steps.s}</p>${steps.body}
+      </div></div>
+    <div class="foot"><div class="in">
+      ${step>1||!logged||rid||scanned?`<button class="btn ghost" style="color:var(--mint)" onclick="${step===1&&(rid||scanned)?'backToMenu()':"step--;onboarding('back')"}">← ${step===1&&(rid||scanned)?'Volver al menú':'Atrás'}</button>`:''}<div class="sp"></div>
+      <button class="btn lime" id="next">${last?(rid||scanned?'Ver mi menú →':'Terminar'):'Seguir →'}</button>
+    </div></div></div>`;
+  const next=document.getElementById('next');
+  if(step===1){
+    const i=document.getElementById('nm'); setTimeout(()=>i.focus(),350);
+    const upd=()=>{ draft.name=i.value; saveDraft(); next.disabled=!i.value.trim() }; upd();
+    i.oninput=upd; i.onkeydown=e=>{ if(e.key==='Enter' && i.value.trim()) next.click() };
+  }
+  if(step===2){
+    const upd=()=>{ next.disabled=!draft.allergens.length; next.textContent = draft.allergens.length ? `Seguir con ${draft.allergens.length} →` : 'Marca al menos uno' }; upd();
+    bindTiles(k=>{ draft.allergens = draft.allergens.includes(k) ? draft.allergens.filter(x=>x!==k) : [...draft.allergens,k]; saveDraft(); upd() });
+  }
+  if(step===3) bindChoices(v=>{ draft.traces=v; saveDraft() });
+  if(step===4){
+    document.getElementById('acc').onsubmit=e=>{ e.preventDefault(); next.click() };
+    document.getElementById('skip').onclick=async e=>{
+      const b=e.currentTarget; b.disabled=true; b.innerHTML='<span class="spinner sm"></span>';
+      try{ await DB.signInAnon(); email=null; await finishProfile() }
+      catch(ex){ b.disabled=false; b.textContent='Seguir sin cuenta · solo en este móvil'; const er=document.getElementById('err'); er.textContent=ex.message; er.hidden=false }
+    };
+  }
+  next.onclick=async()=>{
+    if(!last){ step++; return onboarding() }
+    next.disabled=true; next.innerHTML='<span class="spinner sm dark"></span>';
+    try{
+      if(!logged){
+        const em=document.getElementById('em').value.trim(), pw=document.getElementById('pw').value;
+        const r=await DB.signUp(em,pw);
+        if(r.needsConfirm) return confirmView(em);
+        email=em;
+      }
+      await finishProfile();
+    }catch(ex){
+      next.disabled=false; next.textContent='Reintentar';
+      const er=document.getElementById('err'); if(er){ er.textContent=ex.message; er.hidden=false } else toast(ex.message);
+    }
+  };
+}
+async function finishProfile(){
+  const p={name:draft.name.trim(), allergens:draft.allergens, traces:draft.traces};
+  await DB.saveProfile(p); P=p; L.del('draft');
+  rid||scanned ? afterLogin() : home(true);
+}
+function confirmView(em){
+  root.innerHTML = `<div class="dark"><div class="bar">${brandHtml()}</div><div class="welcome">
+    <h1>Mira tu <em>correo</em>.</h1>
+    <p>Te hemos enviado un enlace a <b>${esc(em)}</b> para confirmar la cuenta. Ábrelo y vuelve aquí: tu perfil ya está preparado.</p>
+    <button class="btn lime block" onclick="loginView('${esc(em)}')">Ya lo he confirmado</button></div></div>`;
+}
+function loginView(pre=''){
+  theme('dark');
+  root.innerHTML = `<div class="dark"><div class="bar">${brandHtml()}</div>
+    <div class="steps slide-in"><h2 style="margin-top:20px">Hola de <em>nuevo</em>.</h2><p class="sub">Entra con tu correo y tu contraseña.</p>
+      <form id="lg" novalidate>
+        <label class="dlabel" for="em">Correo electrónico</label><input class="dinput" id="em" type="email" autocomplete="email" value="${esc(pre)}">
+        <label class="dlabel" for="pw">Contraseña</label><input class="dinput" id="pw" type="password" autocomplete="current-password">
+        <div class="derr" id="err" hidden></div>
+        <button class="btn lime block" id="authGo" style="margin-top:22px">Entrar</button>
+        <button type="button" class="btn ghost block" style="color:var(--mint);margin-top:6px" onclick="step=rid||scanned?1:0;onboarding('back')">Crear una cuenta nueva</button>
+        ${rid||scanned?`<button type="button" class="btn ghost block" style="color:rgba(245,241,232,.6);margin-top:2px" onclick="backToMenu()">← Volver al menú</button>`:''}
+      </form></div></div>`;
+  document.getElementById(pre?'pw':'em').focus();
+  document.getElementById('lg').onsubmit=async e=>{
+    e.preventDefault(); const btn=document.getElementById('authGo'), err=document.getElementById('err');
+    btn.disabled=true; btn.innerHTML='<span class="spinner sm dark"></span>'; err.hidden=true;
+    try{ await DB.signIn(document.getElementById('em').value, document.getElementById('pw').value); await boot() }
+    catch(ex){ err.textContent=ex.message; err.hidden=false; btn.disabled=false; btn.textContent='Entrar' }
+  };
+}
+function tileA(a, sel){ const on=sel.includes(a.k); return `<button class="at ${on?'sel':''}" data-k="${a.k}" aria-pressed="${on}"><span class="ck">${on?SMALLCK:''}</span>${icon(a.k)}${a.n}</button>` }
+function bindTiles(on){
+  document.getElementById('tiles').onclick=e=>{
+    const b=e.target.closest('.at'); if(!b) return;
+    if(on(b.dataset.k)===false) return;
+    const sel=b.classList.toggle('sel'); b.setAttribute('aria-pressed',sel);
+    b.querySelector('.ck').innerHTML = sel?SMALLCK:'';
+    if(navigator.vibrate) navigator.vibrate(8);
+  };
+}
+function choices(tr){
+  return `<div id="choices">
+    <button class="choice ${!tr?'sel':''}" data-v="0"><b>Evito también las trazas</b><span>Solo me enseñas los platos 100% seguros. Es lo más prudente si tu alergia es grave.</span></button>
+    <button class="choice ${tr?'sel':''}" data-v="1"><b>Tolero las trazas</b><span>Me valen los platos que solo “pueden contener trazas”. Te los marcaremos en naranja.</span></button>
+  </div>`;
+}
+function bindChoices(on){
+  document.getElementById('choices').onclick=e=>{ const b=e.target.closest('.choice'); if(!b) return;
+    document.querySelectorAll('.choice').forEach(c=>c.classList.toggle('sel',c===b)); on(b.dataset.v==='1') };
+}
+
+/* ---------- abrir el menú de un restaurante (QR fijo) ---------- */
+async function fetchMenu(){
+  const m = await DB.publicMenu(rid);
+  if(!m) return null;
+  return {name:m.restaurant.name, date:m.restaurant.menu_date, price:m.restaurant.price, updated:m.restaurant.menu_updated_at, dishes:m.dishes};
+}
+const showMenu = quiet => P ? results(quiet) : guestMenu(quiet);
+async function openMenu(){
+  let data = scanned;
+  if(rid){
+    const anim = P ? new Promise(r=>scanning(r)) : Promise.resolve();
+    try{ data = await fetchMenu() }catch(e){ return fatal('Sin <em>conexión</em>.', e.message) }
+    if(!data) return fatal('Restaurante <em>no encontrado</em>.', 'Puede que el QR sea antiguo o que el restaurante haya cerrado su cuenta.');
+    scanned=data;
+    L.set('recent', [{rid, name:data.name}, ...L.get('recent',[]).filter(r=>r.rid!==rid)].slice(0,6));
+    await anim;
+  } else if(P) await new Promise(r=>scanning(r));
+  showMenu();
+  stopWatch();
+  if(rid) unwatch = DB.watchMenu(rid, async()=>{
+    try{ const d=await fetchMenu(); if(!d) return; scanned=d; if(document.getElementById('list')){ showMenu(true); toast('El restaurante acaba de actualizar el menú') } }catch{}
+  });
+}
+function backToMenu(){ if(scanned) showMenu(); else boot() }
+
+/* ---------- menú público: para quien escanea sin cuenta ---------- */
+const agChip = ({k,t}) => `<span class="ag ${t?'tn':''}">${icon(k)}${esc(ALG_BY[k].n)}${t?' · trazas':''}</span>`;
+const dishAlgs = d => [...d.c.map(k=>({k,t:0})), ...d.t.filter(k=>!d.c.includes(k)).map(k=>({k,t:1}))];
+function guestMenu(quiet){
+  theme('light'); if(!quiet) window.scrollTo(0,0);
+  const m=scanned, tot=m.dishes.length, old = m.date && m.date < todayISO();
+  const free = m.dishes.filter(d=>!d.c.length && !d.t.length).length;
+  let i=0;
+  root.innerHTML = `
+    <header class="rhead"><div class="bar" style="color:var(--cream)">${brandHtml()}<div class="sp"></div>${rid?'<span class="live" title="Se actualiza solo si el restaurante cambia algo"><i></i><b>En directo</b></span>':''}<button class="btn lime sm" onclick="loginView()">Entrar</button></div>
+      <div class="in">
+        <div class="rdate">${esc(fmtDate(m.date))}${m.price?` · ${esc(m.price)}`:''}</div>
+        <div class="rname">${esc(m.name)}</div>
+        <p class="gsub">${tot?`Menú del día · ${tot} platos${free?` · ${free} sin alérgenos declarados`:''}`:'El restaurante todavía no ha marcado los platos de hoy.'}</p>
+        ${old?`<div class="oldnote">El restaurante aún no ha publicado el menú de hoy: esto es lo que sirvió el ${esc(fmtDate(m.date,{weekday:'long',day:'numeric'}).toLowerCase())}. Pregunta antes de pedir.</div>`:''}
+        <div class="upsell">
+          <div class="up-ico">${CHECK}</div>
+          <div class="up-txt"><b>¿Tienes alergias?</b><span>Crea tu perfil en 30 segundos y te marcamos qué platos puedes comer.</span></div>
+        </div>
+        <div class="up-btns"><button class="btn lime" onclick="step=1;onboarding()">Crear mi perfil</button><button class="btn ghost" style="color:var(--mint)" onclick="loginView()">Ya tengo cuenta</button></div>
+      </div>
+    </header>
+    ${tot?`<div class="legend"><span class="ag">${icon('gluten')}Contiene</span><span class="ag tn">${icon('gluten')}Puede contener trazas</span></div>`:''}
+    <div id="list">${COURSES.map(([c,l])=>{
+      const ds=m.dishes.filter(d=>d.course===c); if(!ds.length) return '';
+      return `<section class="course"><h4>${l}<span>${ds.length} ${ds.length===1?'plato':'platos'}</span></h4>${ds.map(d=>{ const al=dishAlgs(d);
+        return `<article class="gc" style="--i:${i++}"><b>${esc(d.name)}</b>${al.length?`<div class="agl">${al.map(agChip).join('')}</div>`:`<div class="noalg">${CHECK}Sin alérgenos declarados</div>`}</article>` }).join('')}</section>`;
+    }).join('')}</div>
+    <div class="disc"><span>ⓘ</span><span>Esta información la declara el restaurante. Si tienes alguna alergia, coméntalo con el personal antes de pedir.</span></div>
+    <div style="height:110px"></div>
+    <div class="gfoot"><button class="btn forest" onclick="step=1;onboarding()">${CHECK}<span>¿Qué puedo comer yo?</span></button></div>`;
+  if(quiet) root.querySelectorAll('.gc, .gfoot').forEach(e=>e.style.animation='none');
+}
+
+/* ---------- animación de "leyendo el menú" ---------- */
+function scanning(done){
+  theme('dark'); window.scrollTo(0,0);
+  if(reduceMotion()) return done();
+  root.innerHTML = `<div class="dark"><div class="scan">
+    <div class="paper"><div class="beam"></div><i class="t"></i>${[0,1,2,3,4,5,6,7].map(i=>`<i style="width:${60+((i*29)%35)}%"></i>`).join('')}</div>
+    <h3>Leyendo el menú del día</h3>
+    <p>Cruzándolo con tus alergias…</p>
+    <div class="ticks">${P.allergens.map((k,i)=>`<span style="animation-delay:${300+i*150}ms">${icon(k)}</span>`).join('')}</div>
+  </div></div>`;
+  setTimeout(done, Math.min(1500, 900 + P.allergens.length*150));
+}
+
+/* ---------- resultado ---------- */
+function classify(d,u){
+  const hits=d.c.filter(k=>u.allergens.includes(k));
+  const tr=d.t.filter(k=>u.allergens.includes(k) && !d.c.includes(k));
+  if(hits.length) return {s:'bad', hits, tr};
+  if(tr.length) return u.traces ? {s:'warn', tr} : {s:'bad', hits:[], tr};
+  return {s:'ok'};
+}
+function results(quiet){
+  theme('light'); if(!quiet) window.scrollTo(0,0);
+  const m=scanned, u=P;
+  const rows=m.dishes.map(d=>({d, r:classify(d,u)}));
+  const n={ok:0,warn:0,bad:0}; rows.forEach(x=>n[x.r.s]++);
+  const yes=n.ok+n.warn, tot=rows.length;
+  const old = m.date && m.date < todayISO();
+  const msg = !tot ? 'El restaurante todavía no ha marcado los platos de hoy.' : yes===tot ? '¡Puedes comer de todo! Buen provecho.' : yes===0 ? 'Hoy no hay ningún plato seguro para ti. Pregunta en cocina si pueden adaptarte alguno.' : `platos de ${tot} son aptos para ti${n.warn?`, ${n.warn} con posibles trazas`:''}.`;
+  root.innerHTML = `
+    <header class="rhead"><div class="bar" style="color:var(--cream)">${brandHtml()}<div class="sp"></div>${rid?'<span class="live" title="Se actualiza solo si el restaurante cambia algo"><i></i><b>En directo</b></span>':''}<button class="av" onclick="profile()" aria-label="Mi perfil">${esc(initials(u.name))}</button></div>
+      <div class="in">
+        <div class="rdate">${esc(fmtDate(m.date))}${m.price?` · ${esc(m.price)}`:''}</div>
+        <div class="rname">${esc(m.name)}</div>
+        <div class="verdict">${!tot||yes===tot||yes===0?'':`<div class="num"><span id="count">${quiet?yes:0}</span><small>/${tot}</small></div>`}<p>${msg}</p></div>
+        ${tot?`<div class="meter">${n.ok?`<i class="ok" style="flex:${n.ok}"></i>`:''}${n.warn?`<i class="warn" style="flex:${n.warn};animation-delay:.25s"></i>`:''}${n.bad?`<i class="bad" style="flex:${n.bad};animation-delay:.45s"></i>`:''}</div>
+        <div class="mleg"><span><i style="background:var(--lime)"></i>${n.ok} para ti</span>${n.warn?`<span><i style="background:#f2b84b"></i>${n.warn} con trazas</span>`:''}<span><i style="background:rgba(255,255,255,.3)"></i>${n.bad} no aptos</span></div>`:''}
+        <div class="forwho">Según tu perfil: ${u.allergens.map(k=>`<span class="pill">${icon(k)}${esc(ALG_BY[k].n)}</span>`).join('')} <button onclick="profile()">cambiar</button></div>
+        ${old?`<div class="oldnote">El restaurante aún no ha publicado el menú de hoy: esto es lo que sirvió el ${esc(fmtDate(m.date,{weekday:'long',day:'numeric'}).toLowerCase())}. Pregunta antes de pedir.</div>`:''}
+      </div>
+    </header>
+    ${tot?`<div class="seg" id="seg"><span class="knob" id="knob"></span><button data-f="mine" class="${filter==='mine'?'on':''}">Para mí · ${yes}</button><button data-f="all" class="${filter==='all'?'on':''}">Todo el menú · ${tot}</button></div>`:''}
+    <div id="list"></div>
+    <div class="disc"><span>ⓘ</span><span>Esta información la declara el restaurante. Antes de pedir, coméntalo con el personal: puedes enseñarles tu tarjeta de alergias.</span></div>
+    <div style="height:110px"></div>
+    <button class="btn forest fab" onclick="waiter()"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h6M7 14h4"/><circle cx="16.5" cy="12" r="1.8"/></svg><span>Enseñar al camarero</span></button>`;
+  if(quiet) root.querySelectorAll('.meter i, .dc, .fab').forEach(e=>e.style.animation='none');
+  const seg=document.getElementById('seg');
+  if(seg){ seg.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; filter=b.dataset.f; seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); knob(); renderList(rows) }; requestAnimationFrame(knob); document.fonts && document.fonts.ready.then(knob) }
+  renderList(rows, quiet);
+  const c=document.getElementById('count');
+  if(c && !quiet){ const t0=performance.now(), dur=reduceMotion()?0:900; const tick=now=>{ const p=Math.min(1,(now-t0)/(dur||1)); c.textContent=Math.round(yes*(1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(tick) }; requestAnimationFrame(tick) }
+  if(!quiet && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(yes?[10,40,10]:[30]);
+}
+function knob(){ const b=document.querySelector('#seg button.on'), k=document.getElementById('knob'); if(b&&k){ k.style.left=b.offsetLeft+'px'; k.style.width=b.offsetWidth+'px' } }
+function renderList(rows, quiet){
+  const order={ok:0,warn:1,bad:2};
+  const list=document.getElementById('list');
+  if(!rows.length){ list.innerHTML=''; return }
+  const vis = filter==='mine' ? rows.filter(x=>x.r.s!=='bad') : rows;
+  if(!vis.length){ list.innerHTML=`<div class="empty">Ningún plato de hoy es seguro para ti.<br><button class="btn line" style="margin-top:14px" onclick="document.querySelector('[data-f=all]').click()">Ver todo el menú</button></div>`; return }
+  let i=0;
+  list.innerHTML = COURSES.map(([c,l])=>{
+    const rs=vis.filter(x=>x.d.course===c).sort((a,b)=>order[a.r.s]-order[b.r.s]); if(!rs.length) return '';
+    return `<section class="course"><h4>${l}<span>${rs.filter(x=>x.r.s!=='bad').length} para ti</span></h4>${rs.map(x=>card(x,i++)).join('')}</section>`;
+  }).join('');
+  if(quiet) list.querySelectorAll('.dc').forEach(e=>e.style.animation='none');
+  list.onclick=e=>{ const t=e.target.closest('.dc .top'); if(t){ const dc=t.parentElement; dc.classList.toggle('open'); t.setAttribute('aria-expanded',dc.classList.contains('open')) } };
+}
+function card({d,r}, i){
+  const u=P;
+  const [mk, line] = r.s==='ok' ? [CHECK,'Puedes pedirlo'] : r.s==='warn' ? [BANG,`Puede tener trazas de ${listNames(r.tr)}`] : [CROSS, r.hits.length?`Lleva ${listNames(r.hits)}`:`Puede tener trazas de ${listNames(r.tr)}`];
+  const all=[...d.c.map(k=>({k,t:0})), ...d.t.filter(k=>!d.c.includes(k)).map(k=>({k,t:1}))];
+  const mine = all.filter(x=>u.allergens.includes(x.k)), others = all.filter(x=>!u.allergens.includes(x.k));
+  const ag = ({k,t},hl) => `<span class="ag ${hl?(t?'t':'c'):''}">${icon(k)}${esc(ALG_BY[k].n)}${t?' · trazas':''}</span>`;
+  return `<article class="dc ${r.s}" style="--i:${i}">
+    <button class="top" aria-expanded="false"><span class="mark">${mk}</span><span class="nm"><b>${esc(d.name)}</b><span>${line}</span>${all.length?`<span class="mini">${all.map(({k,t})=>`<i class="${u.allergens.includes(k)?(t?'t':'c'):''}" title="${esc(ALG_BY[k].n)}${t?' (trazas)':''}">${icon(k)}</i>`).join('')}</span>`:''}</span><span class="chev">${CHEV}</span></button>
+    <div class="more"><div><div class="pad">
+      ${!all.length?'<span class="small muted">El restaurante no declara ningún alérgeno en este plato.</span>':`
+      ${mine.length?`<div class="small muted" style="margin-bottom:6px">De los tuyos</div><div class="agl">${mine.map(x=>ag(x,1)).join('')}</div>`:''}
+      ${others.length?`<div class="small muted" style="margin:${mine.length?'12px':'0'} 0 6px">${mine.length?'Además':'Lleva'} (no te afectan)</div><div class="agl">${others.map(x=>ag(x,0)).join('')}</div>`:''}`}
+    </div></div></div>
+  </article>`;
+}
+
+/* ---------- inicio ---------- */
+function home(fresh){
+  stopWatch(); clearHash(); scanned=null; rid=null; theme('light'); window.scrollTo(0,0);
+  if(!P){ return boot() }
+  const rec=L.get('recent',[]);
+  const h=new Date().getHours(), saludo = h<6?'Buenas noches':h<13?'Buenos días':h<21?'Buenas tardes':'Buenas noches';
+  root.innerHTML = `<div class="light">
+    <div class="bar">${brandHtml()}<div class="sp"></div><button class="av" onclick="profile()" aria-label="Mi perfil">${esc(initials(P.name))}</button></div>
+    <div class="home" id="hm">
+      <h1 class="hi">${fresh?'¡Listo':saludo}, <em>${esc(P.name)}</em>${fresh?'!':'.'}</h1>
+      <button class="idcard" onclick="waiter()">
+        <div class="lbl">Mi tarjeta de alergias</div>
+        <div class="who">${esc(P.name)}</div>
+        <div class="icons">${P.allergens.map(k=>`<span>${icon(k)}${esc(ALG_BY[k].n)}</span>`).join('')}</div>
+        <div class="cta">${P.traces?'Tolero trazas':'Sin trazas, por favor'} · Toca para enseñarla al camarero →</div>
+      </button>
+      <div class="howto"><div class="phone"><div class="q"></div></div><div><b>Escanea el QR del menú</b><p>Abre la cámara del móvil y apunta al código que hay junto a la carta del menú del día.</p></div></div>
+      ${rec.length?`<div class="sec">Tus restaurantes</div><div class="recent">${rec.map(r=>`<a href="#r=${esc(r.rid)}"><span class="ini">${esc(initials(r.name))}</span><span class="t"><b>${esc(r.name)}</b><span>Ver el menú de hoy</span></span>${CHEV.replace('m6 9 6 6 6-6','m9 6 6 6-6 6')}</a>`).join('')}</div>`:''}
+    </div></div>`;
+  stagger(document.getElementById('hm'));
+}
+
+/* ---------- perfil ---------- */
+function profile(){
+  theme('light'); window.scrollTo(0,0);
+  root.innerHTML = `<div class="light">
+    <div class="bar">${brandHtml()}<div class="sp"></div><span class="saved" id="saved">Guardado ✓</span></div>
+    <div class="profile" id="pf">
+      <h1>Mi perfil</h1>
+      <div class="field"><label for="nm">Nombre</label><input id="nm" value="${esc(P.name)}"></div>
+      <div class="sec">Mis alérgenos</div>
+      <div class="atiles" id="tiles">${ALG.map(a=>tileA(a,P.allergens)).join('')}</div>
+      <div class="sec">Trazas</div>
+      ${choices(P.traces)}
+      <div class="sec">Cuenta</div>
+      <p class="small muted" style="margin:0">${email?esc(email):'Sin cuenta: tu perfil solo está en este móvil'}${DB.mode==='demo'?' · modo demo (solo en este navegador)':''}</p>
+      <button class="btn ghost" style="color:var(--bad);margin-top:8px;padding-left:0" onclick="logout()">Cerrar sesión</button>
+    </div>
+    <div class="foot"><div class="in"><button class="btn forest block" onclick="scanned?showMenu():home()">${scanned?'Volver al menú':'Listo'}</button></div></div>
+  </div>`;
+  stagger(document.getElementById('pf'));
+  let t;
+  const upd=f=>{ f(P); clearTimeout(t); t=setTimeout(async()=>{ try{ await DB.saveProfile(P); const s=document.getElementById('saved'); if(s){ s.classList.add('on'); setTimeout(()=>s.classList.remove('on'),1400) } }catch(e){ toast('No se ha podido guardar: '+e.message) } }, 400) };
+  document.getElementById('nm').oninput=e=>{ const v=e.target.value.trim(); if(v) upd(x=>x.name=v) };
+  bindTiles(k=>{
+    if(P.allergens.length===1 && P.allergens[0]===k){ toast('Deja al menos un alérgeno marcado'); return false }
+    upd(y=>y.allergens = y.allergens.includes(k) ? y.allergens.filter(z=>z!==k) : [...y.allergens,k]);
+  });
+  bindChoices(v=>upd(x=>x.traces=v));
+}
+async function logout(){
+  if(!confirm('¿Cerrar sesión en este móvil?')) return;
+  await DB.signOut(); P=null; email=null; draft={name:'',allergens:[],traces:false}; L.del('draft'); if(scanned){ showMenu(); toast('Has cerrado sesión') } else { stopWatch(); clearHash(); boot() }
+}
+
+/* ---------- tarjeta para enseñar al camarero ---------- */
+function waiter(lang='es'){
+  const u=P;
+  const T = lang==='es'
+    ? {h:'Tengo alergia a', n: u.traces?'Puedo tomar platos con trazas.':'No puedo tomar ni siquiera trazas.', th:'Gracias por avisar en cocina.'}
+    : {h:"I'm allergic to", n: u.traces?'Traces are OK for me.':'Not even traces, please.', th:'Thank you for telling the kitchen.'};
+  let w=document.getElementById('waiter'); if(!w){ w=document.createElement('div'); w.id='waiter'; w.className='waiter'; document.body.appendChild(w) }
+  w.innerHTML = `<div class="in">
+    <div style="display:flex;align-items:center;gap:10px"><div class="tg"><button class="${lang==='es'?'on':''}" onclick="waiter('es')">ES</button><button class="${lang==='en'?'on':''}" onclick="waiter('en')">EN</button></div><div class="sp"></div><button class="btn line" style="padding:9px 16px" onclick="document.getElementById('waiter').remove()">Cerrar</button></div>
+    <h2>${T.h}:</h2>
+    <ul>${u.allergens.map(k=>`<li>${icon(k)}${esc(lang==='es'?ALG_BY[k].n:ALG_BY[k].en)}</li>`).join('')}</ul>
+    <div class="note" ${u.traces?'style="background:var(--warn-soft);color:#6d4a07"':''}>${T.n}</div>
+    <div class="thanks">${T.th} — ${esc(u.name)}</div>
+  </div>`;
+  w.onkeydown=e=>{ if(e.key==='Escape') w.remove() };
+  w.querySelector('.btn').focus();
+}
+
+addEventListener('resize', knob);
+boot();
+</script>
+</body>
+</html>

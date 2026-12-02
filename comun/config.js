@@ -1,0 +1,15 @@
+/* ==========================================================================
+   Configuración de MenúSeguro
+   --------------------------------------------------------------------------
+   Pega aquí los datos de tu proyecto de Supabase
+   (Supabase → Project Settings → API → "Project URL" y "anon public").
+   La clave "anon" es pública por diseño: la seguridad la ponen las reglas
+   (RLS) de supabase/esquema.sql. NUNCA pongas aquí la clave "service_role".
+
+   Si se dejan vacíos, las apps funcionan en MODO DEMO: todo se guarda en
+   este navegador (sirve para probar, pero no entre móviles distintos).
+   ========================================================================== */
+const MS_CONFIG = {
+  SUPABASE_URL: 'https://mctybzqiuujvfejdwnmv.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_HZIGGrL6eKNi2IQERvp92g_g5R6mFs-',
+};
