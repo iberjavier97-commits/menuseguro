@@ -142,6 +142,14 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .hint{font-size:13px;color:var(--ink-3);margin:14px 0 10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
 .hint .k{display:inline-flex;align-items:center;gap:6px}
 .hint .k i{width:12px;height:12px;border-radius:4px;display:inline-block}
+.modes{display:flex;gap:8px;margin:14px 0 4px}
+.mode{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 10px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink-2);cursor:pointer;transition:background .2s,border-color .2s,color .2s,transform .15s}
+.mode i{width:14px;height:14px;border-radius:4px;display:inline-block;flex:none}
+.mode.c i{background:var(--tomato)} .mode.t i{border:1.5px dashed var(--ochre)}
+.mode:active{transform:scale(.97)}
+.mode.c.on{border-color:var(--tomato);background:var(--tomato);color:#fff} .mode.c.on i{background:#fff}
+.mode.t.on{border-color:var(--ochre);background:var(--ochre);color:#fff} .mode.t.on i{border-color:#fff}
+.mode-help{font-size:12.5px;color:var(--ink-3);margin:6px 2px 10px}
 .tiles{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
 @media (max-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:380px){.tiles{grid-template-columns:repeat(3,1fr)}}
@@ -169,6 +177,24 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 @keyframes dockIn{from{transform:translate(-50%,120%)}}
 .dock .cnt{font-size:14px;white-space:nowrap}
 .dock .btn{white-space:nowrap}
+.dock .btn.ghost{background:transparent;color:var(--paper);border:1.5px solid rgba(255,255,255,.28);box-shadow:none}
+.dock{gap:8px} .dock .cnt{margin-right:6px}
+.bq-open-btn{margin-top:14px}
+/* QR de hoy a pantalla completa */
+.bigqr{position:fixed;inset:0;z-index:50;background:rgba(34,29,23,.55);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;animation:bqFade .25s ease both}
+.bigqr.out{animation:bqFade .2s ease reverse both}
+@keyframes bqFade{from{opacity:0}}
+.bq-card{background:#fff;color:var(--ink);border-radius:26px;padding:26px 24px 22px;width:min(440px,100%);text-align:center;box-shadow:0 30px 70px -20px rgba(0,0,0,.5);animation:bqIn .45s var(--spring) both}
+@keyframes bqIn{from{transform:translateY(30px) scale(.94);opacity:0}}
+.bq-date{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.bq-title{font-family:var(--serif);font-size:34px;line-height:1.05;margin-top:6px}
+.bq-rest{font-family:var(--serif);font-style:italic;color:var(--tomato);font-size:20px;margin-top:2px}
+.bq-code{margin:18px auto 14px;width:min(100%, 62vh)}
+.bq-code svg{display:block;width:100%;height:auto}
+.bq-cta{font-size:15px;color:var(--ink-2);line-height:1.4}
+.bq-n{font-size:12.5px;color:var(--ink-3);margin-top:8px}
+.bq-actions{display:flex;gap:10px;animation:bqIn .45s .05s var(--spring) both}
+@media (max-width:420px){ .dock .cnt b{font-size:18px} .dock{padding-left:16px} }
 .dock .cnt b{font-family:var(--serif);font-size:20px;font-weight:500;margin-right:4px}
 
 /* ---------- QR / cartel ---------- */
@@ -239,6 +265,11 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
   @page{margin:12mm}
   body{background:#fff}
   .top,.dock,.side,.toast,.noprint{display:none!important}
+  body.bq-open > :not(.bigqr){display:none!important}
+  .bigqr{position:static;background:none;backdrop-filter:none;animation:none;padding:0}
+  .bq-card{box-shadow:none;animation:none;width:150mm;margin:0 auto}
+  .bq-code{width:110mm}
+  .bq-actions{display:none!important}
   main{padding:0;max-width:none}
   .qr-grid{display:block;margin:0}
   .poster{transform:none;box-shadow:none;animation:none;max-width:150mm;margin:0 auto;background:#fff}
@@ -472,7 +503,7 @@ function viewMenu(){
       </div>
     </section>
     <div class="stats" id="stats"></div>
-    <p class="muted small" style="margin:10px 2px 0">Activa los platos que sirves hoy. Toca un plato para marcar sus alérgenos: un toque = <b style="color:var(--tomato)">contiene</b>, dos = <b style="color:var(--ochre)">trazas</b>, tres = nada. Todo se guarda y se publica solo.</p>
+    <p class="muted small" style="margin:10px 2px 0">Activa los platos que sirves hoy. Toca un plato para marcar sus alérgenos: elige <b style="color:var(--tomato)">contiene</b> o <b style="color:var(--ochre)">trazas</b> y toca cada alérgeno. Todo se guarda y se publica solo.</p>
     ${COURSES.map(([c,label,one])=>`
       <section class="course">
         <div class="course-hd"><h2>${label}</h2><span class="n" id="n-${c}"></span></div>
@@ -505,7 +536,11 @@ function dishHtml(d){
     </div>
     <div class="body"><div><div class="editor">
       <input class="nm" value="${esc(d.name)}" placeholder="Nombre del plato" oninput="rename('${d.id}',this.value)" aria-label="Nombre del plato">
-      <div class="hint"><span class="k"><i style="background:var(--tomato)"></i>Contiene</span><span class="k"><i style="border:1.5px dashed var(--ochre)"></i>Puede contener trazas</span></div>
+      <div class="modes" role="radiogroup" aria-label="Qué marcas al tocar un alérgeno">
+        <button type="button" class="mode c ${markMode==='c'?'on':''}" role="radio" aria-checked="${markMode==='c'}" onclick="setMode('c')"><i></i>Contiene</button>
+        <button type="button" class="mode t ${markMode==='t'?'on':''}" role="radio" aria-checked="${markMode==='t'}" onclick="setMode('t')"><i></i>Puede contener trazas</button>
+      </div>
+      <p class="mode-help">Elige arriba y toca los alérgenos. Vuelve a tocar uno para quitarlo.</p>
       <div class="tiles">${ALG.map(a=>tileHtml(d,a)).join('')}</div>
       <div class="ed-foot">
         <button class="btn dark" onclick="toggleOpen('${d.id}')">Listo</button>
@@ -529,11 +564,16 @@ function toggleOpen(id){
 }
 function setOn(id,val){ const d=findDish(id); d.on=val; document.getElementById('d-'+id).classList.toggle('off',!val); persist(DB.updateDish(id,{on:val})); touch() }
 function rename(id,val){ const d=findDish(id); d.name=val; rerenderRow(d); debounce('n'+id, ()=>persist(DB.updateDish(id,{name:val.trim()}))); touch() }
+/* Qué marca un toque en un alérgeno: 'c' contiene o 't' trazas (lo elige el cocinero arriba) */
+let markMode='c';
+function setMode(m){
+  markMode=m;
+  document.querySelectorAll('.mode').forEach(b=>{ const on=b.classList.contains(m); b.classList.toggle('on',on); b.setAttribute('aria-checked',on) });
+}
 function cycle(id,k,el){
-  const d=findDish(id);
-  if(d.c.includes(k)){ d.c=d.c.filter(x=>x!==k); d.t=[...d.t,k] }
-  else if(d.t.includes(k)) d.t=d.t.filter(x=>x!==k);
-  else d.c=[...d.c,k];
+  const d=findDish(id), other = markMode==='c'?'t':'c';
+  if(d[markMode].includes(k)) d[markMode]=d[markMode].filter(x=>x!==k);      // ya estaba así → quitar
+  else { d[markMode]=[...d[markMode],k]; d[other]=d[other].filter(x=>x!==k) } // marcar con el modo elegido
   const tmp=document.createElement('div'); tmp.innerHTML=tileHtml(d,ALG_BY[k]); const nw=tmp.firstChild;
   el.replaceWith(nw); nw.classList.add('bump'); nw.focus();
   if(navigator.vibrate) navigator.vibrate(8);
@@ -572,9 +612,41 @@ function renderDock(){
   if(view!=='menu' || !R){ dock.innerHTML=''; dock.dataset.h=''; return }
   const n=todays().length;
   const html = `<div class="dock"><span class="cnt"><b>${n}</b>${n===1?'plato':'platos'} hoy</span>${isToday()
-    ? `<button class="btn red" onclick="go('qr')">Cartel QR →</button>`
+    ? `<button class="btn ghost" onclick="go('qr')">Cartel</button><button class="btn red" onclick="bigQR()">${QR_ICO}QR de hoy</button>`
     : `<button class="btn red" onclick="publishToday()">Publicar hoy</button>`}</div>`;
   if(dock.dataset.h!==html){ const had=!!dock.innerHTML; dock.innerHTML=html; dock.dataset.h=html; if(had) dock.firstChild.style.animation='none' }
+}
+
+/* ---------- QR de hoy, en grande y a pantalla completa ---------- */
+const QR_ICO = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3M21 14v.01M17 21h4v-4M14 18v3"/></svg>`;
+function bigQR(){
+  if(!window.qrcode) return toast('Sin conexión: no se ha podido generar el QR');
+  const q=qrcode(0,'M'); q.addData(clientUrl()); q.make();
+  const n=todays().length;
+  const el=document.createElement('div');
+  el.className='bigqr'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','QR del menú de hoy');
+  el.innerHTML = `<div class="bq-card">
+      <div class="bq-date">${esc(fmtDate(todayISO(),{weekday:'long',day:'numeric',month:'long'}))}</div>
+      <div class="bq-title">Menú del día</div>
+      <div class="bq-rest">${esc(R.name)}</div>
+      <div class="bq-code">${q.createSvgTag({cellSize:8, margin:0, scalable:true})}</div>
+      <div class="bq-cta"><b>¿Tienes alergias?</b> Escanea con la cámara y mira qué puedes comer hoy.</div>
+      <div class="bq-n">${n} ${n===1?'plato':'platos'} en el menú de hoy</div>
+    </div>
+    <div class="bq-actions">
+      <button class="btn" onclick="window.print()">Imprimir</button>
+      <button class="btn dark" onclick="closeBigQR()">Cerrar</button>
+    </div>`;
+  el.addEventListener('click', e=>{ if(e.target===el) closeBigQR() });
+  document.body.appendChild(el); document.body.classList.add('bq-open');
+  el.querySelector('.bq-actions .dark').focus();
+  addEventListener('keydown', bqKey);
+}
+function bqKey(e){ if(e.key==='Escape') closeBigQR() }
+function closeBigQR(){
+  const el=document.querySelector('.bigqr'); if(!el) return;
+  removeEventListener('keydown', bqKey); document.body.classList.remove('bq-open');
+  el.classList.add('out'); setTimeout(()=>el.remove(), reduceMotion()?0:220);
 }
 
 /* ---------- cartel con QR (fijo: no cambia nunca) ---------- */
@@ -584,7 +656,8 @@ function viewQR(){
   const isLocal = location.protocol==='file:' || /^(localhost|127\.|\[::1\])/.test(location.hostname);
   const alg = d => `<span class="al">${d.c.map(k=>icon(k)).join('')}${d.t.filter(k=>!d.c.includes(k)).map(k=>icon(k,'tr')).join('')}</span>`;
   app.innerHTML = `
-    <section class="noprint"><div class="kicker">Cartel para la carta</div><h1>Imprímelo <em>una vez</em>.</h1></section>
+    <section class="noprint"><div class="kicker">Cartel para la carta</div><h1>Imprímelo <em>una vez</em>.</h1>
+      <button class="btn red bq-open-btn" onclick="bigQR()">${QR_ICO}Generar QR de hoy en grande</button></section>
     <div class="qr-grid">
       <div class="poster-wrap"><div class="poster" id="poster">
         <div class="p-top"><span>${esc(fmtDate(todayISO(),{weekday:'long',day:'numeric',month:'long'}))}</span><span>${esc(R.price||'')}</span></div>
