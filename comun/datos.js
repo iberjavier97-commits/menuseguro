@@ -25,11 +25,11 @@ function niceError(e){
 }
 
 /* Conversión entre filas de la base de datos y objetos de la app */
-const rowToDish = r => ({id:r.id, name:r.name, course:r.course, c:r.contains||[], t:r.traces||[], on:!!r.on_today, position:r.position||0});
+const rowToDish = r => ({id:r.id, name:r.name, course:r.course, c:r.contains||[], t:r.traces||[], on:!!r.on_today, rev:!!r.reviewed, position:r.position||0});
 const dishToRow = d => {
   const o={};
   if('name' in d) o.name=d.name; if('course' in d) o.course=d.course;
-  if('c' in d) o.contains=d.c; if('t' in d) o.traces=d.t; if('on' in d) o.on_today=d.on;
+  if('c' in d) o.contains=d.c; if('t' in d) o.traces=d.t; if('on' in d) o.on_today=d.on; if('rev' in d) o.reviewed=d.rev;
   if('position' in d) o.position=d.position;
   return o;
 };
@@ -64,7 +64,7 @@ function supabaseDB(app){
     async signOut(){ await sb.auth.signOut(); uid=null },
 
     async myRestaurant(){ return ok(await sb.from('restaurants').select('*').eq('owner',uid).maybeSingle()) },
-    async createRestaurant({name,price}){ return ok(await sb.from('restaurants').insert({owner:uid,name,price,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}).select().single()) },
+    async createRestaurant({name,price,terms_accepted_at=null}){ return ok(await sb.from('restaurants').insert({owner:uid,name,price,terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}).select().single()) },
     async updateRestaurant(id,patch){ ok(await sb.from('restaurants').update(patch).eq('id',id)) },
     async dishes(rid){ return ok(await sb.from('dishes').select('*').eq('restaurant_id',rid).order('position').order('created_at')).map(rowToDish) },
     async addDish(rid,d){ return rowToDish(ok(await sb.from('dishes').insert({...dishToRow(d),restaurant_id:rid}).select().single())) },
@@ -88,8 +88,9 @@ function supabaseDB(app){
       return ()=>sb.removeChannel(ch);
     },
 
-    async profile(){ return ok(await sb.from('profiles').select('name,allergens,traces').eq('id',uid).maybeSingle()) },
-    async saveProfile(p){ ok(await sb.from('profiles').upsert({id:uid, name:p.name, allergens:p.allergens, traces:p.traces})) },
+    async profile(){ return ok(await sb.from('profiles').select('name,allergens,traces,consent_at').eq('id',uid).maybeSingle()) },
+    async saveProfile(p){ ok(await sb.from('profiles').upsert({id:uid, name:p.name, allergens:p.allergens, traces:p.traces, consent_at:p.consent_at||null})) },
+    async deleteProfile(){ ok(await sb.from('profiles').delete().eq('id',uid)) },
   };
 }
 
@@ -134,10 +135,10 @@ function demoDB(app){
     async signOut(){ localStorage.removeItem(SKEY) },
 
     async myRestaurant(){ return wait(db().restaurants.find(r=>r.owner===uid()) || null) },
-    async createRestaurant({name,price}){ const d=db(); const r={id:id(),owner:uid(),name,price,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}; d.restaurants.push(r); save(d); return wait(r) },
+    async createRestaurant({name,price,terms_accepted_at=null}){ const d=db(); const r={id:id(),owner:uid(),name,price,terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}; d.restaurants.push(r); save(d); return wait(r) },
     async updateRestaurant(rid,patch){ const d=db(); Object.assign(d.restaurants.find(r=>r.id===rid && r.owner===uid()), patch); save(d) },
     async dishes(rid){ return wait(db().dishes.filter(x=>x.restaurant_id===rid).sort((a,b)=>a.position-b.position).map(rowToDish)) },
-    async addDish(rid,dish){ const d=db(); const row={position:0,contains:[],traces:[],on_today:true,...dishToRow(dish),id:id(),restaurant_id:rid,created_at:Date.now()}; d.dishes.push(row); save(d); return wait(rowToDish(row)) },
+    async addDish(rid,dish){ const d=db(); const row={position:0,contains:[],traces:[],on_today:true,reviewed:false,...dishToRow(dish),id:id(),restaurant_id:rid,created_at:Date.now()}; d.dishes.push(row); save(d); return wait(rowToDish(row)) },
     async addDishes(rid,list){ const out=[]; for(const x of list) out.push(await this.addDish(rid,x)); return out },
     async updateDish(did,patch){ const d=db(); Object.assign(d.dishes.find(x=>x.id===did), dishToRow(patch)); save(d) },
     async deleteDish(did){ const d=db(); d.dishes=d.dishes.filter(x=>x.id!==did); save(d) },
@@ -149,7 +150,8 @@ function demoDB(app){
     },
     watchMenu(rid, cb){ const h=e=>{ if(e.key===KEY) cb() }; addEventListener('storage',h); return ()=>removeEventListener('storage',h) },
 
-    async profile(){ const p=db().profiles.find(x=>x.id===uid()); return wait(p?{name:p.name,allergens:p.allergens,traces:p.traces}:null) },
-    async saveProfile(p){ const d=db(); d.profiles=d.profiles.filter(x=>x.id!==uid()); d.profiles.push({id:uid(),...p}); save(d) },
+    async profile(){ const p=db().profiles.find(x=>x.id===uid()); return wait(p?{name:p.name,allergens:p.allergens,traces:p.traces,consent_at:p.consent_at||null}:null) },
+    async saveProfile(p){ const d=db(); d.profiles=d.profiles.filter(x=>x.id!==uid()); d.profiles.push({id:uid(),name:p.name,allergens:p.allergens,traces:p.traces,consent_at:p.consent_at||null}); save(d) },
+    async deleteProfile(){ const d=db(); d.profiles=d.profiles.filter(x=>x.id!==uid()); save(d) },
   };
 }

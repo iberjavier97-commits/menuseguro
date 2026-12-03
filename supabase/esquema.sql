@@ -48,6 +48,15 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+-- ---------- Añadidos (versión 2): platos revisados y aceptaciones ----------
+-- reviewed: el restaurante ha confirmado los alérgenos de ese plato.
+--           Si no, el cliente lo ve aparte, como "Sin revisar".
+alter table public.dishes      add column if not exists reviewed boolean not null default false;
+-- Cuándo aceptó el restaurante las condiciones de uso
+alter table public.restaurants add column if not exists terms_accepted_at timestamptz;
+-- Cuándo dio el cliente su consentimiento para guardar sus alergias (dato de salud, RGPD art. 9)
+alter table public.profiles    add column if not exists consent_at timestamptz;
+
 -- ==========================================================================
 -- Seguridad (Row Level Security)
 --   · Cualquiera puede LEER restaurantes y platos (es lo que ve el QR).

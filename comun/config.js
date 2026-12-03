@@ -12,4 +12,7 @@
 const MS_CONFIG = {
   SUPABASE_URL: 'https://mctybzqiuujvfejdwnmv.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_HZIGGrL6eKNi2IQERvp92g_g5R6mFs-',
+  /* Quién está detrás del servicio (sale en las condiciones y la privacidad) */
+  RESPONSABLE: '',   // tu nombre y apellidos, o el de tu empresa
+  CONTACTO: '',      // un correo de contacto para dudas y para pedir borrar datos
 };

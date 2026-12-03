@@ -243,6 +243,17 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .form{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;margin-top:26px;display:grid;gap:16px;max-width:480px;box-shadow:0 24px 50px -30px rgba(60,40,20,.35)}
 .check{display:flex;gap:10px;align-items:center;font-size:14.5px;color:var(--ink-2);cursor:pointer}
 .check input{width:19px;height:19px;accent-color:var(--ink)}
+.check.terms{align-items:flex-start;font-size:13.5px;line-height:1.45}
+.check.terms input{margin-top:1px;flex:none}
+.check.terms a{color:var(--ink);font-weight:600}
+.check.terms.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.unrev{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#7a5108;background:var(--ochre-soft);border:1.5px dashed var(--ochre);border-radius:6px;padding:1px 7px;display:inline-flex;align-items:center}
+.revnote{display:flex;gap:10px;align-items:flex-start;background:var(--ochre-soft);color:#6d4a07;border-radius:14px;padding:12px 14px;font-size:13.5px;margin:10px 0 0;line-height:1.45}
+.revnote b{color:#5a3d05}
+.revok{font-size:13px;color:var(--olive);font-weight:600;display:inline-flex;align-items:center;gap:5px;margin-right:auto}
+.terms-box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 8px;margin:6px 0 16px}
+.terms-box li{margin:6px 0;color:var(--ink-2)}
 
 /* ---------- ajustes ---------- */
 .panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;display:grid;gap:16px;max-width:560px;margin-top:22px}
@@ -319,9 +330,18 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 /* Dirección de la app de los clientes alérgicos (la que abre el QR).
    Por defecto, la carpeta "alergias" junto a esta. Cámbiala si la publicas aparte. */
 const CLIENT_APP_URL = new URL('../alergias/', location.href).href;
+const TERMS_URL = new URL('../condiciones/', location.href).href;
 
 const DB = createDB('rest');
 let user=null, R=null, dishes=[], view=null, openId=null;
+let termsOk=false;   // ha marcado "acepto las condiciones" en esta visita
+const nowISO = () => new Date().toISOString();
+const termsHtml = () => `<label class="check terms" id="tcl"><input type="checkbox" id="tc" ${termsOk?'checked':''} onchange="termsOk=this.checked"> <span>He leído y acepto las <a href="${TERMS_URL}#restaurantes" target="_blank" rel="noopener">condiciones de uso</a>. Soy responsable de la información de alérgenos que publique.</span></label>`;
+function needTerms(){
+  if(termsOk) return false;
+  const l=document.getElementById('tcl'); if(l){ l.classList.remove('shake'); void l.offsetWidth; l.classList.add('shake') }
+  toast('Tienes que aceptar las condiciones de uso'); return true;
+}
 document.querySelector('.brand').innerHTML = document.querySelector('.brand').innerHTML.replace('${LOGO}', LOGO);
 if(DB.mode==='demo') document.getElementById('demo').hidden=false;
 
@@ -331,7 +351,7 @@ const isToday = () => R && R.menu_date === todayISO();
 const clientUrl = () => CLIENT_APP_URL + '#r=' + R.id;
 
 function exampleDishes(){
-  const d = (name, course, c=[], t=[], on=true) => ({name, course, c, t, on});
+  const d = (name, course, c=[], t=[], on=true) => ({name, course, c, t, on, rev:false});
   return [
     d('Lentejas estofadas con chorizo','1',['apio'],['gluten']),
     d('Ensalada de la casa con ventresca','1',['pescado','huevo'],['mostaza']),
@@ -380,11 +400,11 @@ function refreshStatus(){
 /* ---------- navegación ---------- */
 function go(v){
   view=v; window.scrollTo({top:0});
-  const inApp = !['entrar','alta','cargando'].includes(v);
+  const inApp = !['entrar','alta','cargando','condiciones'].includes(v);
   document.getElementById('tabs').hidden = !inApp;
   const av=document.getElementById('avatar'); av.hidden=!inApp; if(R) av.textContent=(R.name.trim()[0]||'·').toUpperCase();
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
-  ({cargando:viewLoading, entrar:viewEntrar, alta:viewAlta, menu:viewMenu, qr:viewQR, ajustes:viewAjustes})[v]();
+  ({cargando:viewLoading, entrar:viewEntrar, alta:viewAlta, condiciones:viewCondiciones, menu:viewMenu, qr:viewQR, ajustes:viewAjustes})[v]();
   [...app.children].forEach((c,i)=>c.style.setProperty('--i',i));
   app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
   moveInd(); if(inApp) refreshStatus(); else renderDock();
@@ -425,9 +445,11 @@ function viewEntrar(){
           </div>
           <div class="field"><label for="em">Correo electrónico</label><input id="em" type="email" autocomplete="email" placeholder="cocina@turestaurante.es" required></div>
           <div class="field"><label for="pw">Contraseña</label><input id="pw" type="password" autocomplete="${signup?'new-password':'current-password'}" placeholder="${signup?'Mínimo 6 caracteres':''}" required minlength="6"></div>
+          ${signup?termsHtml():''}
           <div class="err" id="err" hidden></div>
           <button class="btn red" id="authGo" style="padding:14px">${signup?'Crear mi cuenta →':'Entrar →'}</button>
           <div class="or"><span>o</span></div>
+          ${signup?'':termsHtml()}
           <button type="button" class="btn" id="try" style="padding:14px">Probar sin cuenta, con platos de ejemplo</button>
         </form>
       </div>
@@ -437,6 +459,7 @@ function viewEntrar(){
   document.getElementById('authForm').onsubmit = async e => {
     e.preventDefault();
     const em=document.getElementById('em').value.trim(), pw=document.getElementById('pw').value, err=document.getElementById('err'), btn=document.getElementById('authGo');
+    if(signup && needTerms()) return;
     err.hidden=true; btn.disabled=true; btn.innerHTML='<span class="spinner sm"></span>';
     try{
       if(signup){
@@ -450,11 +473,13 @@ function viewEntrar(){
 
 /* ---------- probar sin cuenta: entra directo con un restaurante de ejemplo ---------- */
 async function tryWithoutAccount(){
+  if(needTerms()) return;
   const b=document.getElementById('try'); b.disabled=true; b.innerHTML='<span class="spinner sm" style="border-color:var(--line-2);border-top-color:var(--tomato)"></span>';
   try{
     const u=await DB.signInAnon(); user=u;
-    R = await DB.createRestaurant({name:'Mi restaurante', price:'13,50 €'});
-    dishes = await DB.addDishes(R.id, exampleDishes());
+    R = await DB.createRestaurant({name:'Mi restaurante', price:'13,50 €', terms_accepted_at:nowISO()});
+    // En la prueba, los platos de ejemplo vienen revisados salvo uno, para que se vea cómo queda "Sin revisar"
+    dishes = await DB.addDishes(R.id, exampleDishes().map(x=>({...x, rev: x.name!=='Pollo de corral al horno'})));
     go('menu'); toast('Estás probando sin cuenta. Cambia el nombre en Ajustes cuando quieras.');
   }catch(ex){ b.disabled=false; b.textContent='Probar sin cuenta, con platos de ejemplo'; const err=document.getElementById('err'); err.textContent=ex.message; err.hidden=false }
 }
@@ -471,6 +496,7 @@ function viewAlta(){
           <div class="field"><label for="an">Nombre del restaurante</label><input id="an" placeholder="Casa Pilar" autocomplete="organization"></div>
           <div class="field"><label for="ap">Precio del menú <span class="muted">(opcional)</span></label><input id="ap" placeholder="13,50 €" inputmode="decimal"></div>
           <label class="check"><input type="checkbox" id="ae" checked> Empezar con unos platos de ejemplo</label>
+          ${termsHtml()}
           <div class="err" id="err" hidden></div>
           <button class="btn red" id="ago" style="padding:14px">Abrir mi cocina →</button>
         </div>
@@ -480,15 +506,37 @@ function viewAlta(){
   const f=async()=>{
     const n=document.getElementById('an').value.trim(), btn=document.getElementById('ago'), err=document.getElementById('err');
     if(!n){ toast('Ponle nombre a tu restaurante'); return document.getElementById('an').focus() }
+    if(needTerms()) return;
     btn.disabled=true; btn.innerHTML='<span class="spinner sm"></span>';
     try{
-      R = await DB.createRestaurant({name:n, price:document.getElementById('ap').value.trim()});
+      R = await DB.createRestaurant({name:n, price:document.getElementById('ap').value.trim(), terms_accepted_at:nowISO()});
       dishes = document.getElementById('ae').checked ? await DB.addDishes(R.id, exampleDishes()) : [];
       go('menu');
     }catch(ex){ err.textContent=ex.message; err.hidden=false; btn.disabled=false; btn.textContent='Abrir mi cocina →' }
   };
   document.getElementById('ago').onclick=f;
   document.getElementById('an').onkeydown=e=>{ if(e.key==='Enter') f() };
+}
+
+/* ---------- aceptar condiciones (restaurantes que ya existían antes) ---------- */
+function viewCondiciones(){
+  app.innerHTML = `
+    <section><div class="kicker">Antes de seguir</div><h1>Condiciones <em>de uso</em></h1>
+      <p class="lead">menúseguro es una herramienta: la información de alérgenos la pones tú.</p></section>
+    <div class="terms-box"><ul>
+      <li>Eres responsable de que los alérgenos y trazas de cada plato sean correctos y estén al día.</li>
+      <li>Revisa cada plato: los que no marques como revisados, tus clientes los verán como «Sin revisar».</li>
+      <li>Tu personal debe poder informar de los alérgenos a quien lo pregunte. La app no sustituye esa obligación.</li>
+      <li>El servicio puede tener fallos o cortes: ten siempre otra forma de informar.</li>
+    </ul><p class="muted small">Puedes leerlas completas <a href="${TERMS_URL}#restaurantes" target="_blank" rel="noopener">aquí</a>.</p></div>
+    <div class="form">${termsHtml()}<div class="err" id="err" hidden></div>
+      <button class="btn red" id="tgo" style="padding:14px">Aceptar y continuar →</button></div>`;
+  document.getElementById('tgo').onclick=async()=>{
+    if(needTerms()) return;
+    const b=document.getElementById('tgo'); b.disabled=true;
+    try{ const at=nowISO(); await DB.updateRestaurant(R.id,{terms_accepted_at:at}); R.terms_accepted_at=at; go('menu') }
+    catch(ex){ b.disabled=false; const e=document.getElementById('err'); e.textContent=ex.message; e.hidden=false }
+  };
 }
 
 /* ---------- menú de hoy ---------- */
@@ -503,6 +551,7 @@ function viewMenu(){
       </div>
     </section>
     <div class="stats" id="stats"></div>
+    <div id="revnote"></div>
     <p class="muted small" style="margin:10px 2px 0">Activa los platos que sirves hoy. Toca un plato para marcar sus alérgenos: elige <b style="color:var(--tomato)">contiene</b> o <b style="color:var(--ochre)">trazas</b> y toca cada alérgeno. Todo se guarda y se publica solo.</p>
     ${COURSES.map(([c,label,one])=>`
       <section class="course">
@@ -514,12 +563,15 @@ function viewMenu(){
 function renderStats(){
   const el=document.getElementById('stats'); if(!el) return;
   const t=todays();
+  const nr=t.filter(d=>!d.rev).length, rn=document.getElementById('revnote');
+  if(rn) rn.innerHTML = nr ? `<div class="revnote"><span>⚠️</span><span><b>${nr} ${nr===1?'plato de hoy está':'platos de hoy están'} sin revisar.</b> Tus clientes ${nr===1?'lo verán':'los verán'} aparte, como «Sin revisar». Ábrelo, comprueba sus alérgenos y pulsa «Revisado».</span></div>` : '';
   el.innerHTML = COURSES.map(([c,l])=>`<div><b>${t.filter(d=>d.course===c).length}</b><span>${l.toLowerCase()} hoy</span></div>`).join('');
   COURSES.forEach(([c])=>{ const n=document.getElementById('n-'+c); if(n){ const all=dishes.filter(d=>d.course===c); n.textContent = all.length ? `${all.filter(d=>d.on).length} de ${all.length} en carta hoy` : '' } });
 }
 function badges(d){
-  if(!d.c.length && !d.t.length) return `<span class="free">✓ Sin alérgenos</span>`;
-  return d.c.map(k=>`<span class="bd c" title="Contiene ${ALG_BY[k].n.toLowerCase()}">${icon(k)}</span>`).join('') +
+  const ur = d.rev ? '' : `<span class="unrev" title="Tus clientes lo verán aparte hasta que lo revises">Sin revisar</span>`;
+  if(!d.c.length && !d.t.length) return ur || `<span class="free">✓ Sin alérgenos</span>`;
+  return ur + d.c.map(k=>`<span class="bd c" title="Contiene ${ALG_BY[k].n.toLowerCase()}">${icon(k)}</span>`).join('') +
          d.t.filter(k=>!d.c.includes(k)).map(k=>`<span class="bd t" title="Trazas de ${ALG_BY[k].n.toLowerCase()}">${icon(k)}</span>`).join('');
 }
 function tileHtml(d,a){
@@ -543,7 +595,8 @@ function dishHtml(d){
       <p class="mode-help">Elige arriba y toca los alérgenos. Vuelve a tocar uno para quitarlo.</p>
       <div class="tiles">${ALG.map(a=>tileHtml(d,a)).join('')}</div>
       <div class="ed-foot">
-        <button class="btn dark" onclick="toggleOpen('${d.id}')">Listo</button>
+        ${d.rev ? `<span class="revok">✓ Revisado</span><button class="btn dark" onclick="toggleOpen('${d.id}')">Listo</button>`
+                : `<button class="btn red" onclick="markReviewed('${d.id}')">✓ Revisado, alérgenos correctos</button>`}
         <button class="btn quiet" onclick="clearAlg('${d.id}')">Quitar todos</button>
         <div class="sp"></div>
         <button class="btn quiet" style="color:var(--tomato)" onclick="delDish('${d.id}')">Eliminar plato</button>
@@ -552,6 +605,14 @@ function dishHtml(d){
   </article>`;
 }
 const findDish = id => dishes.find(d=>d.id===id);
+/* El cocinero confirma que los alérgenos de ese plato están bien */
+function markReviewed(id){
+  const d=findDish(id); d.rev=true; openId=null;
+  const old=document.getElementById('d-'+id), tmp=document.createElement('div'); tmp.innerHTML=dishHtml(d);
+  old.replaceWith(tmp.firstChild);
+  persist(DB.updateDish(id,{rev:true})); touch(); renderStats();
+  toast('Plato revisado. Tus clientes ya lo ven con sus alérgenos.');
+}
 function rerenderRow(d){
   const el=document.getElementById('d-'+d.id);
   el.querySelector('.name').innerHTML = `<strong class="${d.name?'':'ph'}">${esc(d.name||'Plato sin nombre')}</strong><div class="badges">${badges(d)}</div>`;
@@ -692,7 +753,7 @@ function viewAjustes(){
     <div class="panel">
       <div class="field"><label for="cn">Nombre del restaurante</label><input id="cn" value="${esc(R.name)}"></div>
       <div class="field"><label for="cp">Precio del menú</label><input id="cp" value="${esc(R.price||'')}" placeholder="13,50 €"></div>
-      <p class="muted small" style="margin:0">Los cambios se guardan solos.</p>
+      <p class="muted small" style="margin:0">Los cambios se guardan solos. · <a href="${TERMS_URL}" target="_blank" rel="noopener" style="color:inherit">Condiciones de uso y privacidad</a></p>
     </div>
     ${user.anon?`<form class="panel" id="up" novalidate>
       <div><b>Guarda tu restaurante</b><p class="muted small" style="margin:4px 0 0">Estás probando sin cuenta: si cierras sesión o cambias de navegador, lo pierdes. Ponle un correo y una contraseña y se queda todo tal cual.</p></div>
@@ -729,7 +790,7 @@ async function boot(){
     R = await DB.myRestaurant();
     if(!R) return go('alta');
     dishes = await DB.dishes(R.id);
-    go('menu');
+    go(R.terms_accepted_at ? 'menu' : 'condiciones');
   }catch(e){ app.innerHTML=`<div class="loading">No se ha podido conectar: ${esc(e.message)}<br><button class="btn" style="margin-top:14px" onclick="boot()">Reintentar</button></div>` }
 }
 boot();
