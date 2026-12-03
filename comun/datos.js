@@ -71,6 +71,11 @@ function supabaseDB(app){
     async addDishes(rid,list){ if(!list.length) return []; return ok(await sb.from('dishes').insert(list.map(d=>({...dishToRow(d),restaurant_id:rid}))).select()).map(rowToDish) },
     async updateDish(id,patch){ ok(await sb.from('dishes').update(dishToRow(patch)).eq('id',id)) },
     async deleteDish(id){ ok(await sb.from('dishes').delete().eq('id',id)) },
+    /* Día nuevo: ningún plato está en el menú hasta que el restaurante lo añada */
+    async startDay(rid){
+      ok(await sb.from('dishes').update({on_today:false}).eq('restaurant_id',rid));
+      ok(await sb.from('restaurants').update({menu_date:todayISO(), menu_updated_at:new Date().toISOString()}).eq('id',rid));
+    },
 
     async publicMenu(rid){
       if(!UUID_RE.test(rid)) return null;
@@ -142,6 +147,11 @@ function demoDB(app){
     async addDishes(rid,list){ const out=[]; for(const x of list) out.push(await this.addDish(rid,x)); return out },
     async updateDish(did,patch){ const d=db(); Object.assign(d.dishes.find(x=>x.id===did), dishToRow(patch)); save(d) },
     async deleteDish(did){ const d=db(); d.dishes=d.dishes.filter(x=>x.id!==did); save(d) },
+    async startDay(rid){
+      const d=db(); d.dishes.forEach(x=>{ if(x.restaurant_id===rid) x.on_today=false });
+      Object.assign(d.restaurants.find(r=>r.id===rid && r.owner===uid()), {menu_date:todayISO(), menu_updated_at:new Date().toISOString()});
+      save(d); return wait();
+    },
 
     async publicMenu(rid){
       const d=db(), r=d.restaurants.find(x=>x.id===rid); if(!r) return wait(null);

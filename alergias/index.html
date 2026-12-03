@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=3"></script>
-<script src="../comun/alergenos.js?v=3"></script>
-<script src="../comun/datos.js?v=3"></script>
+<script src="../comun/config.js?v=4"></script>
+<script src="../comun/alergenos.js?v=4"></script>
+<script src="../comun/datos.js?v=4"></script>
 <style>
 :root{
   --forest:#12352b; --forest-2:#1b4a3c; --forest-3:#2a6150; --mint:#bfe8cf; --lime:#d9f26b;
@@ -536,7 +536,9 @@ function bindChoices(on){
 async function fetchMenu(){
   const m = await DB.publicMenu(rid);
   if(!m) return null;
-  return {name:m.restaurant.name, date:m.restaurant.menu_date, price:m.restaurant.price, updated:m.restaurant.menu_updated_at, dishes:m.dishes};
+  // El menú de otro día no se enseña: a las 12 empieza vacío hasta que el restaurante añada los platos de hoy
+  const old = m.restaurant.menu_date < todayISO();
+  return {name:m.restaurant.name, date:old?todayISO():m.restaurant.menu_date, price:m.restaurant.price, updated:m.restaurant.menu_updated_at, dishes:old?[]:m.dishes};
 }
 const showMenu = quiet => P ? results(quiet) : guestMenu(quiet);
 async function openMenu(){
@@ -562,7 +564,7 @@ const agChip = ({k,t}) => `<span class="ag ${t?'tn':''}">${icon(k)}${esc(ALG_BY[
 const dishAlgs = d => [...d.c.map(k=>({k,t:0})), ...d.t.filter(k=>!d.c.includes(k)).map(k=>({k,t:1}))];
 function guestMenu(quiet){
   theme('light'); if(!quiet) window.scrollTo(0,0);
-  const m=scanned, tot=m.dishes.length, old = m.date && m.date < todayISO();
+  const m=scanned, tot=m.dishes.length;
   const okd = m.dishes.filter(d=>d.rev), unr = m.dishes.filter(d=>!d.rev);
   const free = okd.filter(d=>!d.c.length && !d.t.length).length;
   let i=0;
@@ -572,7 +574,6 @@ function guestMenu(quiet){
         <div class="rdate">${esc(fmtDate(m.date))}${m.price?` · ${esc(m.price)}`:''}</div>
         <div class="rname">${esc(m.name)}</div>
         <p class="gsub">${tot?`Menú del día · ${tot} platos${free?` · ${free} sin alérgenos declarados`:''}${unr.length?` · ${unr.length} sin revisar`:''}`:'El restaurante todavía no ha marcado los platos de hoy.'}</p>
-        ${old?`<div class="oldnote">El restaurante aún no ha publicado el menú de hoy: esto es lo que sirvió el ${esc(fmtDate(m.date,{weekday:'long',day:'numeric'}).toLowerCase())}. Pregunta antes de pedir.</div>`:''}
         <div class="upsell">
           <div class="up-ico">${CHECK}</div>
           <div class="up-txt"><b>¿Tienes alergias?</b><span>Crea tu perfil en 30 segundos y te marcamos qué platos puedes comer.</span></div>
@@ -622,7 +623,6 @@ function results(quiet){
   const rows=m.dishes.map(d=>({d, r:classify(d,u)}));
   const n={ok:0,warn:0,bad:0,rev:0}; rows.forEach(x=>n[x.r.s]++);
   const yes=n.ok+n.warn, tot=rows.length;
-  const old = m.date && m.date < todayISO();
   const revTxt = n.rev ? ` ${n.rev===1?'Hay 1 plato':`Hay ${n.rev} platos`} sin revisar: pregunta.` : '';
   const msg = !tot ? 'El restaurante todavía no ha marcado los platos de hoy.' : yes===tot ? '¡Puedes comer de todo! Buen provecho.' : yes===0 ? (n.rev===tot ? 'El restaurante aún no ha revisado los alérgenos de hoy. Pregunta al personal antes de pedir.' : 'Hoy no hay ningún plato revisado que sea seguro para ti. Pregunta en cocina si pueden adaptarte alguno.'+revTxt) : `platos de ${tot} son aptos para ti${n.warn?`, ${n.warn} con posibles trazas`:''}.${revTxt}`;
   root.innerHTML = `
@@ -634,7 +634,6 @@ function results(quiet){
         ${tot?`<div class="meter">${n.ok?`<i class="ok" style="flex:${n.ok}"></i>`:''}${n.warn?`<i class="warn" style="flex:${n.warn};animation-delay:.25s"></i>`:''}${n.bad?`<i class="bad" style="flex:${n.bad};animation-delay:.45s"></i>`:''}${n.rev?`<i class="rev" style="flex:${n.rev};animation-delay:.6s"></i>`:''}</div>
         <div class="mleg"><span><i style="background:var(--lime)"></i>${n.ok} para ti</span>${n.warn?`<span><i style="background:#f2b84b"></i>${n.warn} con trazas</span>`:''}<span><i style="background:rgba(255,255,255,.3)"></i>${n.bad} no aptos</span>${n.rev?`<span><i style="background:repeating-linear-gradient(45deg,#f2b84b 0 2px,transparent 2px 4px)"></i>${n.rev} sin revisar</span>`:''}</div>`:''}
         <div class="forwho">Según tu perfil: ${u.allergens.map(k=>`<span class="pill">${icon(k)}${esc(ALG_BY[k].n)}</span>`).join('')} <button onclick="profile()">cambiar</button></div>
-        ${old?`<div class="oldnote">El restaurante aún no ha publicado el menú de hoy: esto es lo que sirvió el ${esc(fmtDate(m.date,{weekday:'long',day:'numeric'}).toLowerCase())}. Pregunta antes de pedir.</div>`:''}
       </div>
     </header>
     ${tot?`<div class="seg" id="seg"><span class="knob" id="knob"></span><button data-f="mine" class="${filter==='mine'?'on':''}">Para mí · ${yes}</button><button data-f="all" class="${filter==='all'?'on':''}">Todo el menú · ${tot}</button></div>`:''}

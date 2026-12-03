@@ -17,9 +17,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=3"></script>
-<script src="../comun/alergenos.js?v=3"></script>
-<script src="../comun/datos.js?v=3"></script>
+<script src="../comun/config.js?v=4"></script>
+<script src="../comun/alergenos.js?v=4"></script>
+<script src="../comun/datos.js?v=4"></script>
 <style>
 :root{
   --paper:#f3eee4; --paper-2:#ebe4d6; --card:#fffdf8; --ink:#221d17; --ink-2:#5c5347; --ink-3:#8f8576;
@@ -170,7 +170,8 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .tile.t .st{background:var(--ochre);color:#fff}
 .tile.bump{animation:pop .35s var(--spring)}
 .ed-foot{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-.add{display:flex;align-items:center;gap:12px;padding:12px 4px;color:var(--ink-3)}
+.add{display:flex;align-items:center;gap:12px;padding:12px 4px;color:var(--ink-3);width:100%;border:none;background:none;text-align:left;font-size:16px;border-radius:12px;transition:color .2s}
+.add:hover{color:var(--tomato)} .add:hover .plus{border-color:var(--tomato);color:var(--tomato);transform:rotate(90deg)}
 .add .plus{width:28px;height:28px;border-radius:50%;border:1.5px dashed var(--line-2);display:grid;place-items:center;flex:none;font-size:18px;line-height:1;transition:.3s var(--spring)}
 .add input{flex:1;border:none;background:transparent;font-size:16px;padding:6px 0}
 .add input:focus{outline:none}
@@ -259,6 +260,27 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .revnote{display:flex;gap:10px;align-items:flex-start;background:var(--ochre-soft);color:#6d4a07;border-radius:14px;padding:12px 14px;font-size:13.5px;margin:10px 0 0;line-height:1.45}
 .revnote b{color:#5a3d05}
 .revok{font-size:13px;color:var(--olive);font-weight:600;display:inline-flex;align-items:center;gap:5px;margin-right:auto}
+/* ---------- día nuevo ---------- */
+.newday{max-width:620px;margin:6vh auto 0}
+.nd-list{list-style:none;padding:0;margin:22px 0 26px;display:grid;gap:10px}
+.nd-list li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink-2);font-size:15px;line-height:1.45}
+.nd-list b{color:var(--ink)}
+/* ---------- añadir plato ---------- */
+.sh-card{position:relative;text-align:left;display:grid;gap:14px}
+.sh-title{font-family:var(--serif);font-size:28px;line-height:1.1;padding-right:30px}
+.sh-x{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:none;background:var(--paper-2);font-size:22px;line-height:1;color:var(--ink-2)}
+.sh-choices{display:grid;gap:10px}
+.sh-choice{display:grid;gap:3px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:14px 16px;transition:border-color .2s, transform .15s}
+.sh-choice:hover{border-color:var(--tomato)} .sh-choice:active{transform:scale(.98)}
+.sh-choice b{font-size:17px} .sh-choice span{font-size:13.5px;color:var(--ink-3);line-height:1.4}
+.sh-note{margin:0;background:var(--ochre-soft);color:#6d4a07;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4}
+.sh-search,.sh-new input{width:100%;border:1px solid var(--line-2);background:var(--card);border-radius:12px;padding:12px 14px;font-size:16px}
+.sh-search:focus,.sh-new input:focus{outline:none;border-color:var(--ink)}
+.sh-list{display:grid;gap:6px;max-height:min(46vh,360px);overflow:auto;margin:0 -4px;padding:0 4px}
+.sh-dish{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 14px;font-weight:600;font-size:15.5px}
+.sh-dish:hover{border-color:var(--tomato);color:var(--tomato-ink)}
+.sh-new{display:flex;gap:8px}
+.sh-card>.btn.quiet{justify-self:start;padding-left:0}
 .terms-box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 8px;margin:6px 0 16px}
 .terms-box li{margin:6px 0;color:var(--ink-2)}
 
@@ -385,18 +407,55 @@ async function persist(p){
 }
 const timers={};
 const debounce = (key, fn, ms=450) => { clearTimeout(timers[key]); timers[key]=setTimeout(fn, ms) };
-/* Cualquier cambio en los platos publica el menú para hoy */
+/* Cualquier cambio en los platos publica el menú para hoy.
+   Si ya es otro día, no: primero hay que empezar el menú de hoy. */
 function touch(){
-  R.menu_date=todayISO(); R.menu_updated_at=new Date().toISOString();
+  if(!isToday()) return checkDay(true);
+  R.menu_updated_at=new Date().toISOString();
   debounce('touch', ()=>persist(DB.updateRestaurant(R.id,{menu_date:R.menu_date, menu_updated_at:R.menu_updated_at})), 600);
   refreshStatus();
 }
-async function publishToday(){ touch(); toast('Menú publicado para hoy. Tus clientes ya lo ven.') }
+
+/* ---------- día nuevo ---------- */
+/* Al cambiar de día (también a las 12 con la app abierta) sale la pantalla «Empieza el menú de hoy» */
+let shownDay = todayISO();
+function checkDay(force){
+  const t=todayISO(); if(t===shownDay && !force) return;
+  shownDay=t;
+  if(R && view && !['entrar','alta','cargando','condiciones'].includes(view)){ closeSheet(); closeBigQR(); go('menu') }
+}
+setInterval(checkDay, 30000);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkDay() });
+
+async function startDay(){
+  const b=document.getElementById('startGo'); if(b){ b.disabled=true; b.innerHTML='<span class="spinner sm"></span>' }
+  try{ await DB.startDay(R.id) }
+  catch(e){ if(b){ b.disabled=false; b.textContent='Empezar el menú de hoy →' } return toast('No se ha podido empezar: '+e.message) }
+  dishes.forEach(d=>d.on=false); openId=null;
+  R.menu_date=todayISO(); R.menu_updated_at=new Date().toISOString(); shownDay=R.menu_date;
+  flashSaved(); go('menu');
+  toast('Menú de hoy empezado. Añade los platos que sirves hoy.');
+}
+function viewNewDay(){
+  const n=dishes.length;
+  app.innerHTML = `
+    <section class="newday">
+      <div class="kicker">${esc(fmtDate(todayISO(),{weekday:'long'}))} · ${esc(fmtDate(todayISO(),{day:'numeric',month:'long'}))}</div>
+      <h1>Empieza el <em>menú de hoy</em></h1>
+      <p class="lead">Es un día nuevo. El menú del ${esc(fmtDate(R.menu_date,{weekday:'long',day:'numeric'}).toLowerCase())} ya no se enseña a tus clientes: empiezas con el menú vacío y añades los platos de hoy.</p>
+      <ul class="nd-list">
+        <li><b>Plato nuevo:</b> le pones nombre y marcas sus alérgenos.</li>
+        ${n?`<li><b>Repetir un plato:</b> eliges uno de los ${n} que ya tienes guardados. Sus alérgenos se borran y tienes que marcarlos y revisarlos otra vez.</li>`:''}
+      </ul>
+      <button class="btn red" id="startGo" style="padding:14px 22px" onclick="startDay()">Empezar el menú de hoy →</button>
+    </section>`;
+}
 
 const hhmm = iso => { try{ return new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) }catch{ return '' } };
 function statusHtml(){
-  if(isToday()) return `<span class="status ok"><i></i>Publicado · tus clientes lo ven desde las ${esc(hhmm(R.menu_updated_at))}</span>`;
-  return `<span class="status pend"><i></i>Es el menú del ${esc(fmtDate(R.menu_date,{weekday:'long',day:'numeric'}).toLowerCase())}</span> <button class="btn red sm" onclick="publishToday()">Servir lo mismo hoy</button>`;
+  if(!isToday()) return `<span class="status pend"><i></i>Aún no has empezado el menú de hoy</span>`;
+  if(!todays().length) return `<span class="status none"><i></i>Todavía no hay platos hoy</span>`;
+  return `<span class="status ok"><i></i>Publicado · tus clientes lo ven desde las ${esc(hhmm(R.menu_updated_at))}</span>`;
 }
 function refreshStatus(){
   const el=document.getElementById('status'); if(el) el.innerHTML=statusHtml();
@@ -548,6 +607,7 @@ function viewCondiciones(){
 
 /* ---------- menú de hoy ---------- */
 function viewMenu(){
+  if(!isToday()) return viewNewDay();
   app.innerHTML = `
     <section class="head">
       <div>
@@ -559,13 +619,71 @@ function viewMenu(){
     </section>
     <div class="stats" id="stats"></div>
     <div id="revnote"></div>
-    <p class="muted small" style="margin:10px 2px 0">Activa los platos que sirves hoy. Toca un plato para marcar sus alérgenos: elige <b style="color:var(--tomato)">contiene</b> o <b style="color:var(--ochre)">trazas</b> y toca cada alérgeno. Todo se guarda y se publica solo.</p>
+    <p class="muted small" style="margin:10px 2px 0">Añade los platos que sirves hoy con <b>+</b>. Toca un plato para marcar sus alérgenos: elige <b style="color:var(--tomato)">contiene</b> o <b style="color:var(--ochre)">trazas</b> y toca cada alérgeno. Todo se guarda y se publica solo.</p>
     ${COURSES.map(([c,label,one])=>`
       <section class="course">
         <div class="course-hd"><h2>${label}</h2><span class="n" id="n-${c}"></span></div>
-        <div class="list" id="list-${c}">${dishes.filter(d=>d.course===c).map(dishHtml).join('')}</div>
-        <label class="add"><span class="plus">+</span><input placeholder="Añadir un ${one}…" onkeydown="if(event.key==='Enter'&&this.value.trim()){addDish('${c}',this.value.trim());this.value=''}" onblur="if(this.value.trim()){addDish('${c}',this.value.trim());this.value=''}"></label>
+        <div class="list" id="list-${c}">${dishes.filter(d=>d.course===c && d.on).map(dishHtml).join('')}</div>
+        <button class="add" onclick="addSheet('${c}')"><span class="plus">+</span><span>Añadir un ${one}</span></button>
       </section>`).join('')}`;
+}
+
+/* ---------- añadir plato: repetir uno guardado o crear uno nuevo ---------- */
+const COURSE_BY = Object.fromEntries(COURSES.map(([c,l,one])=>[c,{l,one}]));
+const sheetDishes = c => dishes.filter(d=>d.course===c && !d.on).sort((a,b)=>(a.name||'').localeCompare(b.name||'','es'));
+function addSheet(c, step){
+  const one=COURSE_BY[c].one, saved=sheetDishes(c);
+  if(!step) step = saved.length ? 'elegir' : 'nuevo';
+  let body;
+  if(step==='elegir') body = `
+      <div class="sh-title">Añadir un ${one}</div>
+      <div class="sh-choices">
+        <button class="sh-choice" onclick="addSheet('${c}','repetir')"><b>Repetir un plato</b><span>Uno de tus ${saved.length} ${saved.length===1?one:COURSE_BY[c].l.toLowerCase()} guardados. Tendrás que volver a marcar sus alérgenos.</span></button>
+        <button class="sh-choice" onclick="addSheet('${c}','nuevo')"><b>Plato nuevo</b><span>Escribe el nombre y marca sus alérgenos.</span></button>
+      </div>`;
+  else if(step==='repetir') body = `
+      <div class="sh-title">Repetir un ${one}</div>
+      <p class="sh-note">⚠️ Sus alérgenos se borran: márcalos de nuevo y pulsa «Revisado».</p>
+      ${saved.length>6?`<input class="sh-search" placeholder="Buscar…" oninput="filterSheet(this.value)" aria-label="Buscar plato">`:''}
+      <div class="sh-list" id="shList">${saved.map(d=>`<button class="sh-dish" data-n="${esc((d.name||'').toLowerCase())}" onclick="repeatDish('${d.id}')">${esc(d.name||'Plato sin nombre')}</button>`).join('')}</div>
+      <button class="btn quiet" onclick="addSheet('${c}','nuevo')">+ Mejor, un plato nuevo</button>`;
+  else body = `
+      <div class="sh-title">${one[0].toUpperCase()+one.slice(1)} nuevo</div>
+      <form class="sh-new" onsubmit="event.preventDefault(); const v=this.nm.value.trim(); if(!v) return this.nm.focus(); closeSheet(); addDish('${c}',v)">
+        <input name="nm" placeholder="Nombre del plato" autocomplete="off" aria-label="Nombre del plato">
+        <button class="btn red">Añadir</button>
+      </form>
+      ${saved.length?`<button class="btn quiet" onclick="addSheet('${c}','repetir')">↺ Mejor, repetir un plato</button>`:''}`;
+  let el=document.querySelector('.sheet');
+  if(!el){
+    el=document.createElement('div'); el.className='sheet bigqr'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Añadir un '+one);
+    el.addEventListener('click', e=>{ if(e.target===el) closeSheet() });
+    document.body.appendChild(el); addEventListener('keydown', shKey);
+  }
+  el.innerHTML = `<div class="bq-card sh-card">${body}<button class="sh-x" onclick="closeSheet()" aria-label="Cerrar">×</button></div>`;
+  const f=el.querySelector('.sh-new input, .sh-search, .sh-choice'); f && f.focus();
+}
+function filterSheet(q){ q=q.trim().toLowerCase(); document.querySelectorAll('#shList .sh-dish').forEach(b=>b.hidden=!b.dataset.n.includes(q)) }
+function shKey(e){ if(e.key==='Escape') closeSheet() }
+function closeSheet(){
+  const el=document.querySelector('.sheet'); if(!el) return;
+  removeEventListener('keydown', shKey); el.classList.add('out'); setTimeout(()=>el.remove(), reduceMotion()?0:200);
+}
+/* Repetir un plato: vuelve al menú de hoy SIN alérgenos y sin revisar, para que el cocinero los compruebe otra vez */
+function repeatDish(id){
+  const d=findDish(id); closeSheet();
+  Object.assign(d, {on:true, c:[], t:[], rev:false, position:Math.max(0,...dishes.map(x=>x.position||0))+1});
+  persist(DB.updateDish(id,{on:true, c:[], t:[], rev:false, position:d.position})); touch();
+  showNewRow(d);
+  toast(`«${d.name}» añadido. Marca de nuevo sus alérgenos y pulsa «Revisado».`);
+}
+function showNewRow(d){
+  if(openId){ const p=document.getElementById('d-'+openId); p&&p.classList.remove('open') }
+  openId=d.id;
+  const tmp=document.createElement('div'); tmp.innerHTML=dishHtml(d); const el=tmp.firstChild; el.classList.add('new');
+  document.getElementById('list-'+d.course).appendChild(el);
+  renderStats();
+  setTimeout(()=>el.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'}),80);
 }
 function renderStats(){
   const el=document.getElementById('stats'); if(!el) return;
@@ -573,7 +691,7 @@ function renderStats(){
   const nr=t.filter(d=>!d.rev).length, rn=document.getElementById('revnote');
   if(rn) rn.innerHTML = nr ? `<div class="revnote"><span>⚠️</span><span><b>${nr} ${nr===1?'plato de hoy está':'platos de hoy están'} sin revisar.</b> Tus clientes ${nr===1?'lo verán':'los verán'} aparte, como «Sin revisar». Ábrelo, comprueba sus alérgenos y pulsa «Revisado».</span></div>` : '';
   el.innerHTML = COURSES.map(([c,l])=>`<div><b>${t.filter(d=>d.course===c).length}</b><span>${l.toLowerCase()} hoy</span></div>`).join('');
-  COURSES.forEach(([c])=>{ const n=document.getElementById('n-'+c); if(n){ const all=dishes.filter(d=>d.course===c); n.textContent = all.length ? `${all.filter(d=>d.on).length} de ${all.length} en carta hoy` : '' } });
+  COURSES.forEach(([c])=>{ const n=document.getElementById('n-'+c); if(n){ const k=t.filter(d=>d.course===c).length; n.textContent = k ? `${k} hoy` : '' } });
 }
 function badges(d){
   const ur = d.rev ? '' : `<span class="unrev" title="Tus clientes lo verán aparte hasta que lo revises">Sin revisar</span>`;
@@ -587,9 +705,8 @@ function tileHtml(d,a){
 }
 function dishHtml(d){
   const open = openId===d.id;
-  return `<article class="dish ${d.on?'':'off'} ${open?'open':''}" id="d-${d.id}">
+  return `<article class="dish ${open?'open':''}" id="d-${d.id}">
     <div class="row">
-      <label class="sw" title="${d.on?'En el menú de hoy':'Hoy no se sirve'}"><input type="checkbox" ${d.on?'checked':''} onchange="setOn('${d.id}',this.checked)" aria-label="Se sirve hoy"><span></span></label>
       <div class="name" onclick="toggleOpen('${d.id}')"><strong class="${d.name?'':'ph'}">${esc(d.name||'Plato sin nombre')}</strong><div class="badges">${badges(d)}</div></div>
       <button class="chev" onclick="toggleOpen('${d.id}')" aria-label="Editar alérgenos" aria-expanded="${open}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
     </div>
@@ -606,7 +723,8 @@ function dishHtml(d){
                 : `<button class="btn red" onclick="markReviewed('${d.id}')">✓ Revisado, alérgenos correctos</button>`}
         <button class="btn quiet" onclick="clearAlg('${d.id}')">Quitar todos</button>
         <div class="sp"></div>
-        <button class="btn quiet" style="color:var(--tomato)" onclick="delDish('${d.id}')">Eliminar plato</button>
+        <button class="btn" onclick="offToday('${d.id}')">Quitar de hoy</button>
+        <button class="btn quiet" style="color:var(--tomato)" onclick="delDish('${d.id}')" title="Lo borra también de tus platos guardados">Borrar del todo</button>
       </div>
     </div></div></div>
   </article>`;
@@ -630,7 +748,14 @@ function toggleOpen(id){
   const el=document.getElementById('d-'+id); el.classList.toggle('open', openId===id);
   el.querySelector('.chev').setAttribute('aria-expanded', openId===id);
 }
-function setOn(id,val){ const d=findDish(id); d.on=val; document.getElementById('d-'+id).classList.toggle('off',!val); persist(DB.updateDish(id,{on:val})); touch() }
+/* Quitar un plato del menú de hoy: sigue guardado para poder repetirlo otro día */
+function offToday(id){
+  const d=findDish(id), el=document.getElementById('d-'+id);
+  d.on=false; if(openId===id) openId=null;
+  persist(DB.updateDish(id,{on:false})); touch();
+  el.classList.add('leaving'); setTimeout(()=>{ el.remove(); renderStats() }, 300);
+  toast(`«${d.name||'Plato'}» quitado de hoy`, {label:'Deshacer', fn:()=>{ d.on=true; persist(DB.updateDish(id,{on:true})); touch(); showNewRow(d) }});
+}
 function rename(id,val){ const d=findDish(id); d.name=val; rerenderRow(d); debounce('n'+id, ()=>persist(DB.updateDish(id,{name:val.trim()}))); touch() }
 /* Qué marca un toque en un alérgeno: 'c' contiene o 't' trazas (lo elige el cocinero arriba) */
 let markMode='c';
@@ -654,12 +779,7 @@ async function addDish(course,name){
   try{ d = await DB.addDish(R.id, {name, course, c:[], t:[], on:true, position:dishes.length}) }
   catch(e){ return toast('No se ha podido añadir: '+e.message) }
   dishes.push(d); flashSaved(); touch();
-  if(openId){ const p=document.getElementById('d-'+openId); p&&p.classList.remove('open') }
-  openId=d.id;
-  const tmp=document.createElement('div'); tmp.innerHTML=dishHtml(d); const el=tmp.firstChild; el.classList.add('new');
-  document.getElementById('list-'+course).appendChild(el);
-  renderStats(); toast(`«${name}» añadido. Marca ahora sus alérgenos.`);
-  setTimeout(()=>el.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'}),80);
+  showNewRow(d); toast(`«${name}» añadido. Marca ahora sus alérgenos.`);
 }
 function delDish(id){
   const idx=dishes.findIndex(d=>d.id===id), d=dishes[idx];
@@ -677,11 +797,9 @@ function delDish(id){
 /* ---------- barra inferior ---------- */
 function renderDock(){
   const dock=document.getElementById('dock');
-  if(view!=='menu' || !R){ dock.innerHTML=''; dock.dataset.h=''; return }
+  if(view!=='menu' || !R || !isToday()){ dock.innerHTML=''; dock.dataset.h=''; return }
   const n=todays().length;
-  const html = `<div class="dock"><span class="cnt"><b>${n}</b>${n===1?'plato':'platos'} hoy</span>${isToday()
-    ? `<button class="btn ghost" onclick="go('qr')">Cartel</button><button class="btn red" onclick="bigQR()">${QR_ICO}QR de hoy</button>`
-    : `<button class="btn red" onclick="publishToday()">Publicar hoy</button>`}</div>`;
+  const html = `<div class="dock"><span class="cnt"><b>${n}</b>${n===1?'plato':'platos'} hoy</span><button class="btn ghost" onclick="go('qr')">Cartel</button><button class="btn red" onclick="bigQR()">${QR_ICO}QR de hoy</button></div>`;
   if(dock.dataset.h!==html){ const had=!!dock.innerHTML; dock.innerHTML=html; dock.dataset.h=html; if(had) dock.firstChild.style.animation='none' }
 }
 
@@ -732,7 +850,7 @@ function viewQR(){
         <div class="p-title">Menú del día</div>
         <div class="p-rest">${esc(R.name)}</div>
         <div class="p-rule"></div>
-        ${on.length ? COURSES.map(([c,l])=>{ const ds=on.filter(d=>d.course===c); return ds.length?`<div class="p-course">${l}</div>${ds.map(d=>`<div class="p-dish"><span>${esc(d.name)}</span><span class="lead-dots"></span>${alg(d)}</div>`).join('')}`:'' }).join('') : '<p class="muted" style="text-align:center">Activa platos en «Menú de hoy» para que salgan aquí.</p>'}
+        ${on.length ? COURSES.map(([c,l])=>{ const ds=on.filter(d=>d.course===c); return ds.length?`<div class="p-course">${l}</div>${ds.map(d=>`<div class="p-dish"><span>${esc(d.name)}</span><span class="lead-dots"></span>${alg(d)}</div>`).join('')}`:'' }).join('') : '<p class="muted" style="text-align:center">Añade platos en «Menú de hoy» para que salgan aquí.</p>'}
         <div class="p-qr">${img?`<img src="${img}" alt="Código QR del menú">`:'<div style="width:118px;height:118px;display:grid;place-items:center;font-size:12px;text-align:center" class="muted">Sin conexión para generar el QR</div>'}
           <div><b>¿Tienes alergias?</b><span>Escanea con la cámara del móvil y te decimos qué platos puedes comer hoy.</span></div></div>
         <div class="p-legend">Iconos: alérgenos que contiene cada plato · Iconos claros: puede contener trazas</div>
