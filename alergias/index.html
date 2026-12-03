@@ -192,6 +192,11 @@ a{color:inherit}
 .ag.c{background:var(--bad);color:#fff} .ag.t{background:var(--warn-soft);color:#7a5108;outline:1.5px dashed var(--warn);outline-offset:-1.5px}
 .disc{margin:26px 20px 0;padding:14px 16px;border-radius:16px;background:#ebe5d8;font-size:13.5px;color:var(--ink-2);display:flex;gap:10px}
 .empty{padding:30px 20px;text-align:center;color:var(--ink-2)}
+.hidden-note{display:flex;align-items:center;gap:12px;margin:4px 20px 0;padding:14px 16px;border-radius:18px;border:1.5px dashed var(--line-2);color:var(--ink-2);font-size:14px;line-height:1.4;animation:rise .55s var(--ease) both;animation-delay:.4s}
+.hidden-note .x{width:32px;height:32px;border-radius:10px;flex:none;display:grid;place-items:center;background:var(--bad-soft);color:var(--bad)}
+.hidden-note .x svg{width:18px;height:18px}
+.hidden-note b{color:var(--ink)}
+.hidden-note button{margin-left:auto;flex:none;border:none;background:var(--ink);color:var(--cream);font:inherit;font-weight:650;font-size:13.5px;padding:8px 14px;border-radius:99px;cursor:pointer}
 .dc.rev{background:transparent;border:1.5px dashed var(--warn)}
 .dc.rev .mark{background:var(--warn-soft);color:var(--warn);font-family:var(--serif);font-size:22px;font-weight:600}
 .dc.rev .nm span{color:var(--warn)}
@@ -656,11 +661,15 @@ function renderList(rows, quiet){
   const revSec = unr.length ? `<section class="course rev"><h4>Sin revisar<span>${unr.length} ${unr.length===1?'plato':'platos'}</span></h4>
     <p class="rhint">El restaurante todavía no ha confirmado los alérgenos de ${unr.length===1?'este plato':'estos platos'}. No sabemos si ${unr.length===1?'es apto':'son aptos'} para ti: pregunta antes de pedir.</p>
     ${unr.map(x=>card(x,i++)).join('')}</section>` : '';
+  /* En "Para mí", avisar de los platos que se esconden por no ser aptos, para que no parezca que faltan */
+  const joinY = n => n.length<2 ? n.join('') : n.slice(0,-1).join(', ')+' y '+n.at(-1);
+  const hid = filter==='mine' ? rows.filter(x=>x.r.s==='bad') : [];
+  const hidNote = hid.length ? `<div class="hidden-note"><span class="x">${CROSS}</span><span><b>${hid.length} ${hid.length===1?'plato no es apto':'platos no son aptos'} para ti:</b> ${esc(joinY(hid.map(x=>x.d.name)))}.</span><button onclick="document.querySelector('[data-f=all]').click()">Ver</button></div>` : '';
   if(!vis.length){ list.innerHTML=`<div class="empty">${rows.length>unr.length?'Ningún plato revisado de hoy es seguro para ti.':'Todavía no hay platos revisados.'}${filter==='mine'&&rows.length>unr.length?`<br><button class="btn line" style="margin-top:14px" onclick="document.querySelector('[data-f=all]').click()">Ver todo el menú</button>`:''}</div>${revSec}`; return }
   list.innerHTML = COURSES.map(([c,l])=>{
     const rs=vis.filter(x=>x.d.course===c).sort((a,b)=>order[a.r.s]-order[b.r.s]); if(!rs.length) return '';
     return `<section class="course"><h4>${l}<span>${rs.filter(x=>x.r.s!=='bad').length} para ti</span></h4>${rs.map(x=>card(x,i++)).join('')}</section>`;
-  }).join('') + revSec;
+  }).join('') + hidNote + revSec;
   if(quiet) list.querySelectorAll('.dc').forEach(e=>e.style.animation='none');
   list.onclick=e=>{ const t=e.target.closest('.dc .top'); if(t){ const dc=t.parentElement; dc.classList.toggle('open'); t.setAttribute('aria-expanded',dc.classList.contains('open')) } };
 }
