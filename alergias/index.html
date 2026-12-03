@@ -29,7 +29,7 @@
 }
 *{box-sizing:border-box} [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;min-height:100vh;min-height:100dvh}
 button,input{font:inherit;color:inherit} button{cursor:pointer}
 a{color:inherit}
 .ico{width:22px;height:22px;flex:none}
@@ -56,7 +56,7 @@ a{color:inherit}
 .btn[disabled]{opacity:.35;pointer-events:none}
 
 /* ---------- top bar ---------- */
-.bar{display:flex;align-items:center;gap:10px;padding:16px 20px}
+.bar{display:flex;align-items:center;gap:10px;padding:calc(16px + env(safe-area-inset-top)) 20px 16px}
 .brand{display:flex;align-items:center;gap:8px;text-decoration:none}
 .logo-mark{width:26px;height:26px;color:var(--lime)}
 .word{font-family:var(--serif);font-size:20px;font-weight:600;letter-spacing:-.02em}
@@ -67,12 +67,13 @@ a{color:inherit}
 .light .av{background:var(--forest);border-color:transparent}
 
 /* ---------- bienvenida / registro (fondo oscuro) ---------- */
-.dark{background:var(--forest);color:var(--cream);min-height:100vh;position:relative;overflow:hidden}
+/* Pantallas oscuras: exactamente el alto de la pantalla del móvil (dvh descuenta las barras del navegador) */
+.dark{background:var(--forest);color:var(--cream);min-height:100vh;min-height:100dvh;position:relative;overflow:hidden;display:flex;flex-direction:column}
 .dark::before{content:"";position:absolute;inset:0;background:radial-gradient(600px 400px at 85% -10%, rgba(217,242,107,.16), transparent 60%), radial-gradient(500px 500px at -10% 110%, rgba(191,232,207,.12), transparent 60%);pointer-events:none}
 .floaters{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .floaters span{position:absolute;color:rgba(191,232,207,.28);animation:float 7s ease-in-out infinite}
 .floaters .ico{width:34px;height:34px}
-.welcome{position:relative;padding:8vh 24px 40px;display:flex;flex-direction:column;min-height:calc(100vh - 70px)}
+.welcome{position:relative;padding:4vh 24px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;flex:1}
 .welcome h1{font-family:var(--serif);font-weight:400;font-size:clamp(48px,14vw,76px);line-height:.95;letter-spacing:-.045em;margin:auto 0 18px;font-variation-settings:"opsz" 144}
 .welcome h1 em{color:var(--lime)}
 .welcome p{color:rgba(245,241,232,.75);font-size:18px;max-width:420px;margin:0 0 32px}
@@ -124,7 +125,7 @@ a{color:inherit}
 .light .foot{background:linear-gradient(to top, var(--cream) 60%, transparent)}
 
 /* ---------- escaneo ---------- */
-.scan{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;text-align:center}
+.scan{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;padding:24px;text-align:center}
 .paper{width:190px;height:240px;background:var(--card);border-radius:10px;padding:22px 20px;position:relative;overflow:hidden;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);transform:rotate(-3deg);animation:rise .6s var(--spring) both}
 .paper i{display:block;height:7px;border-radius:4px;background:#e4ddcc;margin:10px 0}
 .paper i.t{height:12px;width:60%;margin:0 auto 18px;background:#d3c9b3}
@@ -245,7 +246,7 @@ a{color:inherit}
 .field input:focus{outline:none}
 
 /* ---------- tarjeta para el camarero ---------- */
-.waiter{position:fixed;inset:0;z-index:50;background:var(--cream);overflow:auto;animation:fade .3s both}
+.waiter{position:fixed;inset:0;z-index:50;background:var(--cream);overflow:auto;animation:fade .3s both;padding-top:env(safe-area-inset-top)}
 .waiter .in{max-width:620px;margin:0 auto;padding:22px 24px 40px;animation:rise .5s .05s var(--ease) both}
 .waiter .tg{display:inline-flex;background:#ebe5d8;border-radius:99px;padding:3px}
 .waiter .tg button{border:none;background:none;padding:7px 14px;border-radius:99px;font-weight:700;font-size:13px;color:var(--ink-2)}
@@ -364,6 +365,17 @@ async function boot(){
     home();
   }catch(e){ fatal('Sin <em>conexión</em>.', e.message) }
 }
+/* Probar sin cuenta: entra con un perfil de ejemplo (datos inventados, no de salud reales) */
+async function tryClient(btn){
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="spinner sm"></span>' }
+  try{
+    await DB.signInAnon(); email=null;
+    P={name:'Prueba', allergens:['frutos','pescado'], traces:true, consent_at:nowISO()};
+    await DB.saveProfile(P); L.del('draft');
+    toast('Perfil de ejemplo: alérgico a frutos de cáscara y pescado. Cámbialo en tu perfil.');
+    afterLogin();
+  }catch(e){ if(btn){ btn.disabled=false; btn.textContent='Probar' } toast(e.message) }
+}
 function afterLogin(){ if(rid || scanned) return openMenu(); home() }
 /* Perfiles creados antes de pedir el consentimiento: se pide una vez */
 function consentGate(){
@@ -398,6 +410,7 @@ function onboarding(dir='in'){
         <p>Dinos a qué eres alérgico una sola vez. Después, escanea el QR del menú del día y verás al momento qué platos son para ti.</p>
         <button class="btn lime block" onclick="step=1;onboarding()">Crear mi perfil · 30 segundos</button>
         <button class="btn ghost block" style="color:var(--mint);margin-top:8px" onclick="loginView()">Ya tengo cuenta</button>
+        <button class="btn ghost block" id="tryBtn" style="color:rgba(245,241,232,.55);font-size:14.5px" onclick="tryClient(this)">Probar sin cuenta, con un perfil de ejemplo</button>
       </div></div>`;
     stagger(root.querySelector('.welcome'));
     return;
@@ -559,7 +572,7 @@ function guestMenu(quiet){
           <div class="up-ico">${CHECK}</div>
           <div class="up-txt"><b>¿Tienes alergias?</b><span>Crea tu perfil en 30 segundos y te marcamos qué platos puedes comer.</span></div>
         </div>
-        <div class="up-btns"><button class="btn lime" onclick="step=1;onboarding()">Crear mi perfil</button><button class="btn ghost" style="color:var(--mint)" onclick="loginView()">Ya tengo cuenta</button></div>
+        <div class="up-btns"><button class="btn lime" onclick="step=1;onboarding()">Crear mi perfil</button><button class="btn ghost" style="color:var(--mint)" onclick="loginView()">Ya tengo cuenta</button><button class="btn ghost" style="color:rgba(245,241,232,.55)" onclick="tryClient(this)">Probar sin cuenta</button></div>
       </div>
     </header>
     ${tot?`<div class="legend"><span class="ag">${icon('gluten')}Contiene</span><span class="ag tn">${icon('gluten')}Puede contener trazas</span></div>`:''}
