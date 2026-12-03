@@ -23,6 +23,8 @@ index.html               Redirige a la app del restaurante
 
 No hay que compilar nada: son archivos HTML/JS que se sirven tal cual.
 
+Al cambiar algo de `comun/`, sube el número `?v=` de sus `<script>` en las tres páginas: así los móviles no mezclan una página nueva con una copia vieja guardada de esos archivos.
+
 ## Modo demo
 
 Si `comun/config.js` está vacío, las apps funcionan en **modo demo**: las cuentas y los menús se guardan en el navegador. Sirve para probar, pero no comparte datos entre móviles.
