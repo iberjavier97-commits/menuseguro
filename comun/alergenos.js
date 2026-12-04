@@ -21,6 +21,18 @@ const ALG = [
 ];
 const ALG_BY = Object.fromEntries(ALG.map(a=>[a.k,a]));
 const COURSES = [['1','Primeros','primero'],['2','Segundos','segundo'],['P','Postres','postre']];
+/* Restaurantes de carta fija: las secciones las pone el restaurante ({id, n:nombre}).
+   Si aún no ha tocado nada, empieza con estas (mismos códigos que el menú del día). */
+const DEFAULT_SECTIONS = [{id:'1',n:'Entrantes'},{id:'2',n:'Principales'},{id:'P',n:'Postres'}];
+const cartaSections = s => Array.isArray(s) && s.length ? s : DEFAULT_SECTIONS;
+/* Secciones a enseñar: [id, nombre, singular]. Si algún plato está en una sección que ya
+   no existe (p. ej. tras cambiar de tipo), se añade al final para que nunca desaparezca. */
+function sectionsFor(kind, sections, dishes=[]){
+  const base = kind==='carta' ? cartaSections(sections).map(x=>[x.id, x.n, 'plato']) : COURSES;
+  const ids = new Set(base.map(x=>x[0])), extra=[];
+  dishes.forEach(d=>{ if(!ids.has(d.course)){ ids.add(d.course); const c=COURSES.find(x=>x[0]===d.course); extra.push(c ? [d.course, c[1], c[2]] : [d.course, 'Otros', 'plato']) } });
+  return [...base, ...extra];
+}
 
 /* Iconos de línea dibujados a mano (24×24, trazo = currentColor) */
 const ICON_PATHS = {

@@ -4,10 +4,10 @@ Dos apps web para que la gente con alergias alimentarias coma fuera sin sustos:
 
 | App | Carpeta | Para quién |
 |---|---|---|
-| **menúseguro · cocina** | [`restaurante/`](restaurante/) | El restaurante marca cada día los platos del menú, sus alérgenos y trazas, e imprime **una vez** un cartel con un QR fijo. |
+| **menúseguro · cocina** | [`restaurante/`](restaurante/) | El restaurante marca los platos, sus alérgenos y trazas, e imprime **una vez** un cartel con un QR fijo. Al empezar elige si trabaja con **menú del día** (cambia cada día) o con **carta fija** (siempre la misma, con las secciones que quiera: Carnes, Pescados, Pizzas…); se puede cambiar en Ajustes. |
 | **menúseguro** | [`alergias/`](alergias/) | El cliente alérgico crea su perfil (alérgenos + si tolera trazas), escanea el QR y ve al momento qué platos puede comer. |
 
-El QR del restaurante abre directamente la app de alergias con el menú de ese día. Si el restaurante cambia algo, el cliente lo ve en directo.
+El QR del restaurante abre directamente la app de alergias con el menú de ese día (o con su carta, si es de carta fija). Si el restaurante cambia algo, el cliente lo ve en directo.
 
 ## Estructura
 
@@ -48,7 +48,7 @@ y abre <http://localhost:8765/restaurante/>.
 4. En **Authentication → URL Configuration**, pon como *Site URL* la dirección donde publiques la web.
    Para que funcione **«Probar sin cuenta»** (restaurante y alérgico), activa **Authentication → Sign In / Providers → Allow anonymous sign-ins**.
    Mientras pruebas, puedes desactivar **Authentication → Providers → Email → Confirm email** para no tener que confirmar cada cuenta por correo.
-   Si ya habías ejecutado el esquema antes, ejecuta también [`supabase/actualizacion-3.sql`](supabase/actualizacion-3.sql): permite borrar la cuenta entera (correo incluido) desde las apps.
+   Si ya habías ejecutado el esquema antes, ejecuta también [`supabase/actualizacion-3.sql`](supabase/actualizacion-3.sql) (permite borrar la cuenta entera, correo incluido, desde las apps) y [`supabase/actualizacion-4.sql`](supabase/actualizacion-4.sql) (tipo de restaurante: menú del día o carta fija, y secciones propias de la carta).
 5. Rellena en [`comun/config.js`](comun/config.js) `RESPONSABLE`, `NIF`, `DOMICILIO` y `CONTACTO`: salen en el aviso legal y la privacidad. Mientras estén vacíos, la página de condiciones los marca en rojo como pendientes.
 
 ### 2. Publicar la web (GitHub Pages, gratis)

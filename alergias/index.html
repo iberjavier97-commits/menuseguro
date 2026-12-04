@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=5"></script>
-<script src="../comun/alergenos.js?v=5"></script>
-<script src="../comun/datos.js?v=5"></script>
+<script src="../comun/config.js?v=7"></script>
+<script src="../comun/alergenos.js?v=7"></script>
+<script src="../comun/datos.js?v=7"></script>
 <style>
 :root{
   --forest:#12352b; --forest-2:#1b4a3c; --forest-3:#2a6150; --mint:#bfe8cf; --lime:#d9f26b;
@@ -412,7 +412,7 @@ function onboarding(dir='in'){
       <div class="welcome">
         ${rid||scanned?`<div class="invite"><b>✓</b><span>Has escaneado el menú de un restaurante</span></div>`:''}
         <h1>Come fuera<br><em>tranquilo</em>.</h1>
-        <p>Dinos a qué eres alérgico una sola vez. Después, escanea el QR del menú del día y verás al momento qué platos son para ti.</p>
+        <p>Dinos a qué eres alérgico una sola vez. Después, escanea el QR del restaurante y verás al momento qué platos son para ti.</p>
         <button class="btn lime block" onclick="step=1;onboarding()">Crear mi perfil · 30 segundos</button>
         <button class="btn ghost block" style="color:var(--mint);margin-top:8px" onclick="loginView()">Ya tengo cuenta</button>
         <button class="btn ghost block" id="tryBtn" style="color:rgba(245,241,232,.55);font-size:14.5px" onclick="tryClient(this)">Probar sin cuenta, con un perfil de ejemplo</button>
@@ -536,11 +536,17 @@ function bindChoices(on){
 async function fetchMenu(){
   const m = await DB.publicMenu(rid);
   if(!m) return null;
-  // El menú de otro día no se enseña: a las 12 empieza vacío hasta que el restaurante añada los platos de hoy
-  const old = m.restaurant.menu_date < todayISO();
-  return {name:m.restaurant.name, date:old?todayISO():m.restaurant.menu_date, price:m.restaurant.price, updated:m.restaurant.menu_updated_at, dishes:old?[]:m.dishes};
+  // Menú del día: el de otro día no se enseña (a las 12 empieza vacío hasta que el restaurante añada los platos de hoy).
+  // Carta fija: siempre es la misma, no caduca.
+  const carta = m.restaurant.kind==='carta';
+  const old = !carta && m.restaurant.menu_date < todayISO();
+  return {name:m.restaurant.name, kind:carta?'carta':'dia', sections:carta?(m.restaurant.sections||null):null, date:old?todayISO():m.restaurant.menu_date, price:carta?'':m.restaurant.price, updated:m.restaurant.menu_updated_at, dishes:old?[]:m.dishes};
 }
 const showMenu = quiet => P ? results(quiet) : guestMenu(quiet);
+/* Textos que cambian si el restaurante tiene carta fija en vez de menú del día */
+const isCartaM = m => m && m.kind==='carta';
+const rdateHtml = m => isCartaM(m) ? 'Carta' : `${esc(fmtDate(m.date))}${m.price?` · ${esc(m.price)}`:''}`;
+const emptyTxt = m => isCartaM(m) ? 'El restaurante todavía no ha añadido platos a su carta.' : 'El restaurante todavía no ha marcado los platos de hoy.';
 async function openMenu(){
   let data = scanned;
   if(rid){
@@ -591,9 +597,9 @@ function guestMenu(quiet){
   root.innerHTML = `
     <header class="rhead"><div class="bar" style="color:var(--cream)">${brandHtml()}<div class="sp"></div>${rid?'<span class="live" title="Se actualiza solo si el restaurante cambia algo"><i></i><b>En directo</b></span>':''}<button class="btn lime sm" onclick="loginView()">Entrar</button></div>
       <div class="in">
-        <div class="rdate">${esc(fmtDate(m.date))}${m.price?` · ${esc(m.price)}`:''}</div>
+        <div class="rdate">${rdateHtml(m)}</div>
         <div class="rname">${esc(m.name)}</div>
-        <p class="gsub">${tot?`Menú del día · ${tot} platos${free?` · ${free} sin alérgenos declarados`:''}${unr.length?` · ${unr.length} sin revisar`:''}`:'El restaurante todavía no ha marcado los platos de hoy.'}</p>
+        <p class="gsub">${tot?`${isCartaM(m)?'Carta':'Menú del día'} · ${tot} platos${free?` · ${free} sin alérgenos declarados`:''}${unr.length?` · ${unr.length} sin revisar`:''}`:emptyTxt(m)}</p>
         <div class="upsell">
           <div class="up-ico">${CHECK}</div>
           <div class="up-txt"><b>¿Tienes alergias?</b><span>Crea tu perfil en 30 segundos y te marcamos qué platos puedes comer.</span></div>
@@ -602,9 +608,9 @@ function guestMenu(quiet){
       </div>
     </header>
     ${tot?`<div class="legend"><span class="ag">${icon('gluten')}Contiene</span><span class="ag tn">${icon('gluten')}Puede contener trazas</span></div>`:''}
-    <div id="list">${COURSES.map(([c,l])=>{
+    <div id="list">${sectionsFor(m.kind, m.sections, m.dishes).map(([c,l])=>{
       const ds=okd.filter(d=>d.course===c); if(!ds.length) return '';
-      return `<section class="course"><h4>${l}<span>${ds.length} ${ds.length===1?'plato':'platos'}</span></h4>${ds.map(d=>{ const al=dishAlgs(d);
+      return `<section class="course"><h4>${esc(l)}<span>${ds.length} ${ds.length===1?'plato':'platos'}</span></h4>${ds.map(d=>{ const al=dishAlgs(d);
         return `<article class="gc" style="--i:${i++}"><b>${esc(d.name)}</b>${al.length?`<div class="agl">${al.map(agChip).join('')}</div>`:`<div class="noalg">${CHECK}Sin alérgenos declarados</div>`}</article>` }).join('')}</section>`;
     }).join('')}${unr.length?`<section class="course rev"><h4>Sin revisar<span>${unr.length} ${unr.length===1?'plato':'platos'}</span></h4>
       <p class="rhint">El restaurante todavía no ha confirmado los alérgenos de ${unr.length===1?'este plato':'estos platos'}. Pregunta al personal antes de pedir${unr.length===1?'lo':'los'}.</p>
@@ -621,7 +627,7 @@ function scanning(done){
   if(reduceMotion()) return done();
   root.innerHTML = `<div class="dark"><div class="scan">
     <div class="paper"><div class="beam"></div><i class="t"></i>${[0,1,2,3,4,5,6,7].map(i=>`<i style="width:${60+((i*29)%35)}%"></i>`).join('')}</div>
-    <h3>Leyendo el menú del día</h3>
+    <h3>Leyendo el menú</h3>
     <p>Cruzándolo con tus alergias…</p>
     <div class="ticks">${P.allergens.map((k,i)=>`<span style="animation-delay:${300+i*150}ms">${icon(k)}</span>`).join('')}</div>
   </div></div>`;
@@ -644,11 +650,12 @@ function results(quiet){
   const n={ok:0,warn:0,bad:0,rev:0}; rows.forEach(x=>n[x.r.s]++);
   const yes=n.ok+n.warn, tot=rows.length;
   const revTxt = n.rev ? ` ${n.rev===1?'Hay 1 plato':`Hay ${n.rev} platos`} sin revisar: pregunta.` : '';
-  const msg = !tot ? 'El restaurante todavía no ha marcado los platos de hoy.' : yes===tot ? '¡Puedes comer de todo! Buen provecho.' : yes===0 ? (n.rev===tot ? 'El restaurante aún no ha revisado los alérgenos de hoy. Pregunta al personal antes de pedir.' : 'Hoy no hay ningún plato revisado que sea seguro para ti. Pregunta en cocina si pueden adaptarte alguno.'+revTxt) : `platos de ${tot} son aptos para ti${n.warn?`, ${n.warn} con posibles trazas`:''}.${revTxt}`;
+  const carta=isCartaM(m);
+  const msg = !tot ? emptyTxt(m) : yes===tot ? '¡Puedes comer de todo! Buen provecho.' : yes===0 ? (n.rev===tot ? `El restaurante aún no ha revisado los alérgenos ${carta?'de su carta':'de hoy'}. Pregunta al personal antes de pedir.` : `${carta?'En la carta no':'Hoy no'} hay ningún plato revisado que sea seguro para ti. Pregunta en cocina si pueden adaptarte alguno.`+revTxt) : `platos de ${tot} son aptos para ti${n.warn?`, ${n.warn} con posibles trazas`:''}.${revTxt}`;
   root.innerHTML = `
     <header class="rhead"><div class="bar" style="color:var(--cream)">${brandHtml()}<div class="sp"></div>${rid?'<span class="live" title="Se actualiza solo si el restaurante cambia algo"><i></i><b>En directo</b></span>':''}<button class="av" onclick="profile()" aria-label="Mi perfil">${esc(initials(u.name))}</button></div>
       <div class="in">
-        <div class="rdate">${esc(fmtDate(m.date))}${m.price?` · ${esc(m.price)}`:''}</div>
+        <div class="rdate">${rdateHtml(m)}</div>
         <div class="rname">${esc(m.name)}</div>
         <div class="verdict">${!tot||yes===tot||yes===0?'':`<div class="num"><span id="count">${quiet?yes:0}</span><small>/${tot}</small></div>`}<p>${msg}</p></div>
         ${tot?`<div class="meter">${n.ok?`<i class="ok" style="flex:${n.ok}"></i>`:''}${n.warn?`<i class="warn" style="flex:${n.warn};animation-delay:.25s"></i>`:''}${n.bad?`<i class="bad" style="flex:${n.bad};animation-delay:.45s"></i>`:''}${n.rev?`<i class="rev" style="flex:${n.rev};animation-delay:.6s"></i>`:''}</div>
@@ -656,7 +663,7 @@ function results(quiet){
         <div class="forwho">Según tu perfil: ${u.allergens.map(k=>`<span class="pill">${icon(k)}${esc(ALG_BY[k].n)}</span>`).join('')} <button onclick="profile()">cambiar</button></div>
       </div>
     </header>
-    ${tot?`<div class="seg" id="seg"><span class="knob" id="knob"></span><button data-f="mine" class="${filter==='mine'?'on':''}">Para mí · ${yes}</button><button data-f="all" class="${filter==='all'?'on':''}">Todo el menú · ${tot}</button></div>`:''}
+    ${tot?`<div class="seg" id="seg"><span class="knob" id="knob"></span><button data-f="mine" class="${filter==='mine'?'on':''}">Para mí · ${yes}</button><button data-f="all" class="${filter==='all'?'on':''}">${carta?'Toda la carta':'Todo el menú'} · ${tot}</button></div>`:''}
     <div id="list"></div>
     <div class="disc"><span>ⓘ</span><span>Esta información la declara el restaurante. Antes de pedir, coméntalo con el personal: puedes enseñarles tu tarjeta de alergias. Solo se tienen en cuenta los 14 alérgenos oficiales. <a href="${TERMS_URL}#clientes" target="_blank" rel="noopener">Aviso legal</a></span></div>
     <div style="height:110px"></div>
@@ -684,10 +691,11 @@ function renderList(rows, quiet){
   const joinY = n => n.length<2 ? n.join('') : n.slice(0,-1).join(', ')+' y '+n.at(-1);
   const hid = filter==='mine' ? rows.filter(x=>x.r.s==='bad') : [];
   const hidNote = hid.length ? `<div class="hidden-note"><span class="x">${CROSS}</span><span><b>${hid.length} ${hid.length===1?'plato no es apto':'platos no son aptos'} para ti:</b> ${esc(joinY(hid.map(x=>x.d.name)))}.</span><button onclick="document.querySelector('[data-f=all]').click()">Ver</button></div>` : '';
-  if(!vis.length){ list.innerHTML=`<div class="empty">${rows.length>unr.length?'Ningún plato revisado de hoy es seguro para ti.':'Todavía no hay platos revisados.'}${filter==='mine'&&rows.length>unr.length?`<br><button class="btn line" style="margin-top:14px" onclick="document.querySelector('[data-f=all]').click()">Ver todo el menú</button>`:''}</div>${revSec}`; return }
-  list.innerHTML = COURSES.map(([c,l])=>{
+  const carta=isCartaM(scanned);
+  if(!vis.length){ list.innerHTML=`<div class="empty">${rows.length>unr.length?`Ningún plato revisado ${carta?'de la carta':'de hoy'} es seguro para ti.`:'Todavía no hay platos revisados.'}${filter==='mine'&&rows.length>unr.length?`<br><button class="btn line" style="margin-top:14px" onclick="document.querySelector('[data-f=all]').click()">${carta?'Ver toda la carta':'Ver todo el menú'}</button>`:''}</div>${revSec}`; return }
+  list.innerHTML = sectionsFor(scanned && scanned.kind, scanned && scanned.sections, rows.map(x=>x.d)).map(([c,l])=>{
     const rs=vis.filter(x=>x.d.course===c).sort((a,b)=>order[a.r.s]-order[b.r.s]); if(!rs.length) return '';
-    return `<section class="course"><h4>${l}<span>${rs.filter(x=>x.r.s!=='bad').length} para ti</span></h4>${rs.map(x=>card(x,i++)).join('')}</section>`;
+    return `<section class="course"><h4>${esc(l)}<span>${rs.filter(x=>x.r.s!=='bad').length} para ti</span></h4>${rs.map(x=>card(x,i++)).join('')}</section>`;
   }).join('') + hidNote + revSec;
   if(quiet) list.querySelectorAll('.dc').forEach(e=>e.style.animation='none');
   list.onclick=e=>{ const t=e.target.closest('.dc .top'); if(t){ const dc=t.parentElement; dc.classList.toggle('open'); t.setAttribute('aria-expanded',dc.classList.contains('open')) } };
@@ -725,8 +733,8 @@ function home(fresh){
         <div class="icons">${P.allergens.map(k=>`<span>${icon(k)}${esc(ALG_BY[k].n)}</span>`).join('')}</div>
         <div class="cta">${P.traces?'Tolero trazas':'Sin trazas, por favor'} · Toca para enseñarla al camarero →</div>
       </button>
-      <div class="howto"><div class="phone"><div class="q"></div></div><div><b>Escanea el QR del menú</b><p>Abre la cámara del móvil y apunta al código que hay junto a la carta del menú del día.</p></div></div>
-      ${rec.length?`<div class="sec">Tus restaurantes</div><div class="recent">${rec.map(r=>`<a href="#r=${esc(r.rid)}"><span class="ini">${esc(initials(r.name))}</span><span class="t"><b>${esc(r.name)}</b><span>Ver el menú de hoy</span></span>${CHEV.replace('m6 9 6 6 6-6','m9 6 6 6-6 6')}</a>`).join('')}</div>`:''}
+      <div class="howto"><div class="phone"><div class="q"></div></div><div><b>Escanea el QR del menú</b><p>Abre la cámara del móvil y apunta al código que hay junto a la carta o al menú del día.</p></div></div>
+      ${rec.length?`<div class="sec">Tus restaurantes</div><div class="recent">${rec.map(r=>`<a href="#r=${esc(r.rid)}"><span class="ini">${esc(initials(r.name))}</span><span class="t"><b>${esc(r.name)}</b><span>Ver qué puedo comer</span></span>${CHEV.replace('m6 9 6 6 6-6','m9 6 6 6-6 6')}</a>`).join('')}</div>`:''}
     </div></div>`;
   stagger(document.getElementById('hm'));
 }

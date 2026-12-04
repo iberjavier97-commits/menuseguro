@@ -17,9 +17,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=5"></script>
-<script src="../comun/alergenos.js?v=5"></script>
-<script src="../comun/datos.js?v=5"></script>
+<script src="../comun/config.js?v=7"></script>
+<script src="../comun/alergenos.js?v=7"></script>
+<script src="../comun/datos.js?v=7"></script>
 <style>
 :root{
   --paper:#f3eee4; --paper-2:#ebe4d6; --card:#fffdf8; --ink:#221d17; --ink-2:#5c5347; --ink-3:#8f8576;
@@ -273,6 +273,12 @@ h2{font-family:var(--serif);font-weight:500;font-style:italic;font-size:28px;let
 .sh-choice{display:grid;gap:3px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:14px 16px;transition:border-color .2s, transform .15s}
 .sh-choice:hover{border-color:var(--tomato)} .sh-choice:active{transform:scale(.98)}
 .sh-choice b{font-size:17px} .sh-choice span{font-size:13.5px;color:var(--ink-3);line-height:1.4}
+.sh-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sec-ed{margin-left:auto;align-self:center;border:none;background:none;color:var(--ink-3);font-size:13.5px;font-weight:600;padding:6px 10px;border-radius:999px}
+.sec-ed:hover{background:var(--paper-2);color:var(--ink)}
+.add-sec{margin-top:30px;width:100%;border-style:dashed;background:transparent;color:var(--ink-2)}
+.sec-pick{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13.5px;font-weight:600;color:var(--ink-2)}
+.sec-pick select{font:inherit;font-weight:500;color:var(--ink);border:1px solid var(--line-2);background:#fff;border-radius:10px;padding:7px 10px;max-width:100%}
 .sh-note{margin:0;background:var(--ochre-soft);color:#6d4a07;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4}
 .sh-search,.sh-new input{width:100%;border:1px solid var(--line-2);background:var(--card);border-radius:12px;padding:12px 14px;font-size:16px}
 .sh-search:focus,.sh-new input:focus{outline:none;border-color:var(--ink)}
@@ -376,11 +382,38 @@ if(DB.mode==='demo') document.getElementById('demo').hidden=false;
 
 const app = document.getElementById('app');
 const todays = () => dishes.filter(d=>d.on && d.name.trim());
-const isToday = () => R && R.menu_date === todayISO();
+/* Tipo de restaurante: 'dia' (menú del día, cambia cada día) o 'carta' (carta fija, siempre la misma) */
+const isCarta = () => !!R && R.kind==='carta';
+/* Secciones que se enseñan: las del menú del día o las que ha puesto el restaurante en su carta */
+const courses = () => sectionsFor(R && R.kind, R && R.sections, dishes.filter(d=>d.on));
+const mySections = () => cartaSections(R.sections).map(x=>({...x}));
+const isMySection = id => isCarta() && cartaSections(R.sections).some(x=>x.id===id);
+const KIND_TXT = {
+  dia:  {t:'Menú del día', s:'Los platos cambian cada día. Cada mañana empiezas el menú y el QR enseña siempre el de hoy.'},
+  carta:{t:'Carta fija',   s:'Tus platos son siempre los mismos. Los marcas una vez y se quedan publicados hasta que cambies algo.'},
+};
+/* Con carta fija no hay "día nuevo": la carta siempre está al día */
+const isToday = () => R && (isCarta() || R.menu_date === todayISO());
 const clientUrl = () => CLIENT_APP_URL + '#r=' + R.id;
 
-function exampleDishes(){
+/* Secciones de la carta de ejemplo: el restaurante las cambia como quiera */
+const EXAMPLE_SECTIONS = [{id:'1',n:'Entrantes'},{id:'carne',n:'Carnes'},{id:'pesc',n:'Pescados'},{id:'P',n:'Postres'}];
+/* En la prueba sin cuenta, este plato se queda "Sin revisar" para que se vea cómo queda */
+const EXAMPLE_UNREV = {dia:'Pollo de corral al horno', carta:'Entrecot a la brasa con patatas'};
+function exampleDishes(kind){
   const d = (name, course, c=[], t=[], on=true) => ({name, course, c, t, on, rev:false});
+  if(kind==='carta') return [
+    d('Croquetas caseras de jamón','1',['gluten','lacteos','huevo']),
+    d('Ensaladilla rusa','1',['huevo','pescado'],['mostaza']),
+    d('Patatas bravas con alioli','1',['huevo'],['gluten']),
+    d('Entrecot a la brasa con patatas','carne'),
+    d('Secreto ibérico con pimientos','carne',[],['sulfitos']),
+    d('Bacalao confitado con pisto','pesc',['pescado'],['sulfitos']),
+    d('Pulpo a la gallega','pesc',['moluscos']),
+    d('Tarta de queso al horno','P',['lacteos','huevo','gluten']),
+    d('Coulant de chocolate','P',['gluten','huevo','lacteos'],['frutos']),
+    d('Sorbete de limón','P'),
+  ].map((x,i)=>({...x, position:i}));
   return [
     d('Lentejas estofadas con chorizo','1',['apio'],['gluten']),
     d('Ensalada de la casa con ventresca','1',['pescado','huevo'],['mostaza']),
@@ -422,7 +455,8 @@ let shownDay = todayISO();
 function checkDay(force){
   const t=todayISO(); if(t===shownDay && !force) return;
   shownDay=t;
-  if(R && view && !['entrar','alta','cargando','condiciones'].includes(view)){ closeSheet(); closeBigQR(); go('menu') }
+  if(isCarta()) return;   // la carta fija no cambia de un día a otro
+  if(R && view && !OUT_VIEWS.includes(view)){ closeSheet(); closeBigQR(); go('menu') }
 }
 setInterval(checkDay, 30000);
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) checkDay() });
@@ -453,6 +487,11 @@ function viewNewDay(){
 
 const hhmm = iso => { try{ return new Date(iso).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) }catch{ return '' } };
 function statusHtml(){
+  if(isCarta()){
+    if(!todays().length) return `<span class="status none"><i></i>Tu carta todavía no tiene platos</span>`;
+    const d=R.menu_updated_at ? new Date(R.menu_updated_at) : null, hoy=d && d.toDateString()===new Date().toDateString();
+    return `<span class="status ok"><i></i>Publicada · última modificación ${d?(hoy?'hoy':'el '+esc(d.toLocaleDateString('es-ES',{day:'numeric',month:'long'})))+' a las '+esc(hhmm(R.menu_updated_at)):''}</span>`;
+  }
   if(!isToday()) return `<span class="status pend"><i></i>Aún no has empezado el menú de hoy</span>`;
   if(!todays().length) return `<span class="status none"><i></i>Todavía no hay platos hoy</span>`;
   return `<span class="status ok"><i></i>Publicado · tus clientes lo ven desde las ${esc(hhmm(R.menu_updated_at))}</span>`;
@@ -464,13 +503,15 @@ function refreshStatus(){
 }
 
 /* ---------- navegación ---------- */
+const OUT_VIEWS = ['entrar','tipo','alta','cargando','condiciones'];
 function go(v){
   view=v; window.scrollTo({top:0});
-  const inApp = !['entrar','alta','cargando','condiciones'].includes(v);
+  const inApp = !OUT_VIEWS.includes(v);
+  document.querySelector('#tabs [data-v=menu]').textContent = isCarta() ? 'Mi carta' : 'Menú de hoy';
   document.getElementById('tabs').hidden = !inApp;
   const av=document.getElementById('avatar'); av.hidden=!inApp; if(R) av.textContent=(R.name.trim()[0]||'·').toUpperCase();
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
-  ({cargando:viewLoading, entrar:viewEntrar, alta:viewAlta, condiciones:viewCondiciones, menu:viewMenu, qr:viewQR, ajustes:viewAjustes})[v]();
+  ({cargando:viewLoading, entrar:viewEntrar, tipo:viewTipo, alta:viewAlta, condiciones:viewCondiciones, menu:viewMenu, qr:viewQR, ajustes:viewAjustes})[v]();
   [...app.children].forEach((c,i)=>c.style.setProperty('--i',i));
   app.classList.remove('enter'); void app.offsetWidth; app.classList.add('enter');
   moveInd(); if(inApp) refreshStatus(); else renderDock();
@@ -502,8 +543,8 @@ function viewEntrar(){
     <section class="hero">
       <div>
         <div class="kicker">Para bares y restaurantes</div>
-        <h1>Tu menú del día,<br><em>sin sustos</em> para nadie.</h1>
-        <p class="lead">Marca cada mañana los alérgenos y trazas de tus platos en un par de toques. Imprime una vez el cartel con el QR y tus clientes alérgicos sabrán siempre qué pueden pedir.</p>
+        <h1>Tu menú o tu carta,<br><em>sin sustos</em> para nadie.</h1>
+        <p class="lead">Marca los alérgenos y trazas de tus platos en un par de toques, tanto si cambias el menú cada día como si tienes una carta fija. Imprime una vez el cartel con el QR y tus clientes alérgicos sabrán siempre qué pueden pedir.</p>
         <form class="form" id="authForm" novalidate>
           <div class="seg2" role="tablist">
             <button type="button" class="${signup?'on':''}" onclick="authMode='alta';go('entrar')">Crear cuenta</button>
@@ -537,31 +578,73 @@ function viewEntrar(){
   };
 }
 
-/* ---------- probar sin cuenta: entra directo con un restaurante de ejemplo ---------- */
-async function tryWithoutAccount(){
+/* ---------- probar sin cuenta: primero elige el tipo y entra con un restaurante de ejemplo ---------- */
+let trialFlow=false, pendingKind=null;
+function tryWithoutAccount(){
   if(needTerms()) return;
-  const b=document.getElementById('try'); b.disabled=true; b.innerHTML='<span class="spinner sm" style="border-color:var(--line-2);border-top-color:var(--tomato)"></span>';
-  try{
-    const u=await DB.signInAnon(); user=u;
-    R = await DB.createRestaurant({name:'Mi restaurante', price:'13,50 €', terms_accepted_at:nowISO()});
-    // En la prueba, los platos de ejemplo vienen revisados salvo uno, para que se vea cómo queda "Sin revisar"
-    dishes = await DB.addDishes(R.id, exampleDishes().map(x=>({...x, rev: x.name!=='Pollo de corral al horno'})));
-    go('menu'); toast('Estás probando sin cuenta. Cambia el nombre en Ajustes cuando quieras.');
-  }catch(ex){ b.disabled=false; b.textContent='Probar sin cuenta, con platos de ejemplo'; const err=document.getElementById('err'); err.textContent=ex.message; err.hidden=false }
+  trialFlow=true; go('tipo');
+}
+
+/* ---------- ¿menú del día o carta fija? ---------- */
+function viewTipo(){
+  app.innerHTML = `
+    <section class="hero">
+      <div>
+        <div class="kicker">${R?'Antes de seguir':'Primer paso'}</div>
+        <h1>¿Qué tipo de<br><em>restaurante</em> eres?</h1>
+        <p class="lead">Elige cómo trabajas. La app se adapta a ti y puedes cambiarlo cuando quieras en Ajustes.</p>
+        <div class="form">
+          <div class="sh-choices">
+            ${['dia','carta'].map(k=>`<button class="sh-choice" id="k-${k}" onclick="pickKind('${k}')"><b>${KIND_TXT[k].t}</b><span>${KIND_TXT[k].s}</span></button>`).join('')}
+          </div>
+          <div class="err" id="err" hidden></div>
+          ${trialFlow?`<button class="btn quiet" style="justify-self:start" onclick="trialFlow=false;go('entrar')">← Volver</button>`:''}
+        </div>
+      </div>
+      ${orbitHtml()}
+    </section>`;
+}
+async function pickKind(k){
+  const b=document.getElementById('k-'+k), err=document.getElementById('err');
+  const busy = on => { document.querySelectorAll('.sh-choice').forEach(x=>x.disabled=on); if(on) b.querySelector('b').innerHTML='<span class="spinner sm" style="border-color:var(--line-2);border-top-color:var(--tomato)"></span>'; else b.querySelector('b').textContent=KIND_TXT[k].t };
+  const fail = ex => { busy(false); err.textContent=ex.message; err.hidden=false };
+  // Restaurante que ya existía (de antes de poder elegir): solo se guarda el tipo
+  if(R){
+    busy(true);
+    try{ await DB.updateRestaurant(R.id,{kind:k}); R.kind=k; go(R.terms_accepted_at?'menu':'condiciones') }catch(ex){ fail(ex) }
+    return;
+  }
+  // Probar sin cuenta: entra directo con platos de ejemplo del tipo elegido
+  if(trialFlow){
+    busy(true);
+    try{
+      user = await DB.signInAnon();
+      R = await DB.createRestaurant({name:'Mi restaurante', price:k==='dia'?'13,50 €':'', kind:k, sections:k==='carta'?EXAMPLE_SECTIONS:null, terms_accepted_at:nowISO()});
+      // En la prueba, los platos de ejemplo vienen revisados salvo uno, para que se vea cómo queda "Sin revisar"
+      dishes = await DB.addDishes(R.id, exampleDishes(k).map(x=>({...x, rev: x.name!==EXAMPLE_UNREV[k]})));
+      trialFlow=false; go('menu'); toast('Estás probando sin cuenta. Cambia el nombre en Ajustes cuando quieras.');
+    }catch(ex){ fail(ex) }
+    return;
+  }
+  // Cuenta nueva: ahora el nombre
+  pendingKind=k; go('alta');
 }
 
 /* ---------- alta del restaurante ---------- */
 function viewAlta(){
+  if(!pendingKind) return viewTipo();
+  const carta = pendingKind==='carta';
   app.innerHTML = `
     <section class="hero">
       <div>
-        <div class="kicker">Un último paso</div>
+        <div class="kicker">Un último paso · ${KIND_TXT[pendingKind].t}</div>
         <h1>¿Cómo se llama<br>tu <em>restaurante</em>?</h1>
         <p class="lead">Es lo que verán tus clientes al escanear el QR.</p>
         <div class="form">
           <div class="field"><label for="an">Nombre del restaurante</label><input id="an" placeholder="Casa Pilar" autocomplete="organization"></div>
-          <div class="field"><label for="ap">Precio del menú <span class="muted">(opcional)</span></label><input id="ap" placeholder="13,50 €" inputmode="decimal"></div>
+          ${carta?'':`<div class="field"><label for="ap">Precio del menú <span class="muted">(opcional)</span></label><input id="ap" placeholder="13,50 €" inputmode="decimal"></div>`}
           <label class="check"><input type="checkbox" id="ae" checked> Empezar con unos platos de ejemplo</label>
+          <button class="btn quiet" style="justify-self:start;padding-left:0" onclick="pendingKind=null;go('tipo')">← Cambiar el tipo (${KIND_TXT[pendingKind].t.toLowerCase()})</button>
           ${termsHtml()}
           <div class="err" id="err" hidden></div>
           <button class="btn red" id="ago" style="padding:14px">Abrir mi cocina →</button>
@@ -575,8 +658,11 @@ function viewAlta(){
     if(needTerms()) return;
     btn.disabled=true; btn.innerHTML='<span class="spinner sm"></span>';
     try{
-      R = await DB.createRestaurant({name:n, price:document.getElementById('ap').value.trim(), terms_accepted_at:nowISO()});
-      dishes = document.getElementById('ae').checked ? await DB.addDishes(R.id, exampleDishes()) : [];
+      const ap=document.getElementById('ap');
+      const ex = document.getElementById('ae').checked;
+      R = await DB.createRestaurant({name:n, price:ap?ap.value.trim():'', kind:pendingKind, sections:ex&&pendingKind==='carta'?EXAMPLE_SECTIONS:null, terms_accepted_at:nowISO()});
+      dishes = ex ? await DB.addDishes(R.id, exampleDishes(pendingKind)) : [];
+      pendingKind=null;
       go('menu');
     }catch(ex){ err.textContent=ex.message; err.hidden=false; btn.disabled=false; btn.textContent='Abrir mi cocina →' }
   };
@@ -611,57 +697,128 @@ function viewMenu(){
   app.innerHTML = `
     <section class="head">
       <div>
-        <div class="kicker">${esc(fmtDate(todayISO(),{weekday:'long'}))} · ${esc(fmtDate(todayISO(),{day:'numeric',month:'long'}))}</div>
-        <h1>El menú <em>de hoy</em></h1>
+        <div class="kicker">${isCarta()?'Carta fija · siempre la misma':`${esc(fmtDate(todayISO(),{weekday:'long'}))} · ${esc(fmtDate(todayISO(),{day:'numeric',month:'long'}))}`}</div>
+        <h1>${isCarta()?'Tu <em>carta</em>':'El menú <em>de hoy</em>'}</h1>
         <div id="status" class="status-row"></div>
         ${user&&user.anon?`<button class="trial" onclick="go('ajustes')"><b>Modo prueba</b> sin cuenta · Guárdalo con tu correo para no perderlo →</button>`:''}
       </div>
     </section>
     <div class="stats" id="stats"></div>
     <div id="revnote"></div>
-    <p class="muted small" style="margin:10px 2px 0">Añade los platos que sirves hoy con <b>+</b>. Toca un plato para marcar sus alérgenos: elige <b style="color:var(--tomato)">contiene</b> o <b style="color:var(--ochre)">trazas</b> y toca cada alérgeno. Todo se guarda y se publica solo.</p>
-    ${COURSES.map(([c,label,one])=>`
+    <p class="muted small" style="margin:10px 2px 0">${isCarta()?'Organiza tu carta en las secciones que quieras (Carnes, Pescados, Pizzas…) y añade sus platos con <b>+</b>. Se quedan publicados hasta que los cambies o los quites.':'Añade los platos que sirves hoy con <b>+</b>.'} Toca un plato para marcar sus alérgenos: elige <b style="color:var(--tomato)">contiene</b> o <b style="color:var(--ochre)">trazas</b> y toca cada alérgeno. Todo se guarda y se publica solo.</p>
+    ${courses().map(([c,label,one])=>`
       <section class="course">
-        <div class="course-hd"><h2>${label}</h2><span class="n" id="n-${c}"></span></div>
+        <div class="course-hd"><h2>${esc(label)}</h2><span class="n" id="n-${c}"></span>${isMySection(c)?`<button class="sec-ed" onclick="sectionSheet('${c}')">✎ Editar sección</button>`:''}</div>
         <div class="list" id="list-${c}">${dishes.filter(d=>d.course===c && d.on).map(dishHtml).join('')}</div>
-        <button class="add" onclick="addSheet('${c}')"><span class="plus">+</span><span>Añadir un ${one}</span></button>
-      </section>`).join('')}`;
+        <button class="add" onclick="addSheet('${c}')"><span class="plus">+</span><span>${isCarta()?`Añadir un plato a ${esc(label)}`:`Añadir un ${one}`}</span></button>
+      </section>`).join('')}
+    ${isCarta()?`<button class="btn add-sec" onclick="sectionSheet()">+ Nueva sección</button>`:''}`;
 }
 
 /* ---------- añadir plato: repetir uno guardado o crear uno nuevo ---------- */
-const COURSE_BY = Object.fromEntries(COURSES.map(([c,l,one])=>[c,{l,one}]));
+const COURSE_BY = () => Object.fromEntries(courses().map(([c,l,one])=>[c,{l,one}]));
 const sheetDishes = c => dishes.filter(d=>d.course===c && !d.on).sort((a,b)=>(a.name||'').localeCompare(b.name||'','es'));
 function addSheet(c, step){
-  const one=COURSE_BY[c].one, saved=sheetDishes(c);
+  const CB=COURSE_BY(), one=CB[c].one, saved=sheetDishes(c), carta=isCarta();
   if(!step) step = saved.length ? 'elegir' : 'nuevo';
   let body;
+  const title = carta ? `Añadir a ${esc(CB[c].l)}` : `Añadir un ${one}`;
   if(step==='elegir') body = `
-      <div class="sh-title">Añadir un ${one}</div>
+      <div class="sh-title">${title}</div>
       <div class="sh-choices">
-        <button class="sh-choice" onclick="addSheet('${c}','repetir')"><b>Repetir un plato</b><span>Uno de tus ${saved.length} ${saved.length===1?one:COURSE_BY[c].l.toLowerCase()} guardados. Tendrás que volver a marcar sus alérgenos.</span></button>
+        <button class="sh-choice" onclick="addSheet('${c}','repetir')"><b>${carta?'Recuperar un plato':'Repetir un plato'}</b><span>${carta?`${saved.length===1?'El que':`Uno de los ${saved.length} que`} quitaste de la carta. Conserva sus alérgenos.`:`Uno de tus ${saved.length} ${saved.length===1?one:CB[c].l.toLowerCase()} guardados. Tendrás que volver a marcar sus alérgenos.`}</span></button>
         <button class="sh-choice" onclick="addSheet('${c}','nuevo')"><b>Plato nuevo</b><span>Escribe el nombre y marca sus alérgenos.</span></button>
       </div>`;
   else if(step==='repetir') body = `
-      <div class="sh-title">Repetir un ${one}</div>
-      <p class="sh-note">⚠️ Sus alérgenos se borran: márcalos de nuevo y pulsa «Revisado».</p>
+      <div class="sh-title">${carta?`Recuperar en ${esc(CB[c].l)}`:`Repetir un ${one}`}</div>
+      <p class="sh-note">${carta?'Vuelve a la carta con los alérgenos que tenía. Si has cambiado la receta, revísalos.':'⚠️ Sus alérgenos se borran: márcalos de nuevo y pulsa «Revisado».'}</p>
       ${saved.length>6?`<input class="sh-search" placeholder="Buscar…" oninput="filterSheet(this.value)" aria-label="Buscar plato">`:''}
       <div class="sh-list" id="shList">${saved.map(d=>`<button class="sh-dish" data-n="${esc((d.name||'').toLowerCase())}" onclick="repeatDish('${d.id}')">${esc(d.name||'Plato sin nombre')}</button>`).join('')}</div>
       <button class="btn quiet" onclick="addSheet('${c}','nuevo')">+ Mejor, un plato nuevo</button>`;
   else body = `
-      <div class="sh-title">${one[0].toUpperCase()+one.slice(1)} nuevo</div>
+      <div class="sh-title">${carta?`Plato nuevo en ${esc(CB[c].l)}`:one[0].toUpperCase()+one.slice(1)+' nuevo'}</div>
       <form class="sh-new" onsubmit="event.preventDefault(); const v=this.nm.value.trim(); if(!v) return this.nm.focus(); closeSheet(); addDish('${c}',v)">
         <input name="nm" placeholder="Nombre del plato" autocomplete="off" aria-label="Nombre del plato">
         <button class="btn red">Añadir</button>
       </form>
-      ${saved.length?`<button class="btn quiet" onclick="addSheet('${c}','repetir')">↺ Mejor, repetir un plato</button>`:''}`;
+      ${saved.length?`<button class="btn quiet" onclick="addSheet('${c}','repetir')">↺ Mejor, ${carta?'recuperar':'repetir'} un plato</button>`:''}`;
+  openSheet(body, carta ? 'Añadir a '+CB[c].l : 'Añadir un '+one);
+}
+function openSheet(body, label){
   let el=document.querySelector('.sheet');
   if(!el){
-    el=document.createElement('div'); el.className='sheet bigqr'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Añadir un '+one);
+    el=document.createElement('div'); el.className='sheet bigqr'; el.setAttribute('role','dialog');
     el.addEventListener('click', e=>{ if(e.target===el) closeSheet() });
     document.body.appendChild(el); addEventListener('keydown', shKey);
   }
+  el.setAttribute('aria-label', label);
   el.innerHTML = `<div class="bq-card sh-card">${body}<button class="sh-x" onclick="closeSheet()" aria-label="Cerrar">×</button></div>`;
   const f=el.querySelector('.sh-new input, .sh-search, .sh-choice'); f && f.focus();
+}
+
+/* ---------- secciones de la carta (las pone el restaurante) ---------- */
+const newSectionId = () => 's'+Math.random().toString(36).slice(2,9);
+function sectionSheet(id){
+  const list=mySections(), i=list.findIndex(x=>x.id===id), sec=list[i];
+  const n = sec ? dishes.filter(d=>d.course===id && d.on).length : 0;
+  openSheet(`
+    <div class="sh-title">${sec?'Editar sección':'Nueva sección'}</div>
+    <form class="sh-new" onsubmit="event.preventDefault(); saveSection(${sec?`'${id}'`:'null'}, this.nm.value)">
+      <input name="nm" maxlength="40" value="${sec?esc(sec.n):''}" placeholder="Carnes, Pescados, Pizzas…" autocomplete="off" aria-label="Nombre de la sección">
+      <button class="btn red">${sec?'Guardar':'Crear'}</button>
+    </form>
+    ${sec?`<div class="sh-row">
+      <button class="btn sm" ${i===0?'disabled':''} onclick="moveSection('${id}',-1)">↑ Subir</button>
+      <button class="btn sm" ${i===list.length-1?'disabled':''} onclick="moveSection('${id}',1)">↓ Bajar</button>
+      <div class="sp"></div>
+      <button class="btn sm quiet" style="color:var(--tomato)" ${n||list.length<2?'disabled':''} onclick="delSection('${id}')">Borrar sección</button>
+    </div>
+    ${n?`<p class="muted small" style="margin:0">Para borrarla, antes mueve ${n===1?'su plato':`sus ${n} platos`} a otra sección (se hace desde cada plato) o ${n===1?'quítalo':'quítalos'} de la carta.</p>`:list.length<2?'<p class="muted small" style="margin:0">Tu carta necesita al menos una sección.</p>':''}`:''}`,
+    sec?'Editar sección':'Nueva sección');
+}
+async function saveSections(list){
+  const prev=R.sections; R.sections=list;
+  try{ await DB.updateRestaurant(R.id,{sections:list}); flashSaved(); touch(); return true }
+  catch(e){ R.sections=prev; toast('No se ha podido guardar: '+e.message); return false }
+}
+function rerenderMenu(){ if(view!=='menu') return; viewMenu(); refreshStatus(); [...app.children].forEach(c=>c.style.animation='none') }
+async function saveSection(id, name){
+  name=name.trim().replace(/\s+/g,' ');
+  if(!name) return toast('Ponle nombre a la sección');
+  const list=mySections();
+  if(list.some(x=>x.id!==id && x.n.toLowerCase()===name.toLowerCase())) return toast('Ya tienes una sección con ese nombre');
+  if(id) list.find(x=>x.id===id).n=name;
+  else { if(list.length>=30) return toast('Como mucho, 30 secciones'); list.push({id:newSectionId(), n:name}) }
+  if(!await saveSections(list)) return;
+  closeSheet(); rerenderMenu();
+  toast(id ? 'Sección guardada' : `Sección «${name}» creada. Añade sus platos con +.`);
+  if(!id) setTimeout(()=>{ const b=[...document.querySelectorAll('.course')].pop(); b && b.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'}) }, 80);
+}
+async function moveSection(id, dir){
+  const list=mySections(), i=list.findIndex(x=>x.id===id), j=i+dir;
+  if(i<0 || j<0 || j>=list.length) return;
+  [list[i],list[j]]=[list[j],list[i]];
+  if(!await saveSections(list)) return;
+  rerenderMenu(); sectionSheet(id);
+}
+/* Borrar una sección vacía. Los platos que se quitaron de ella (guardados para recuperarlos) se borran también. */
+async function delSection(id){
+  const list=mySections(), sec=list.find(x=>x.id===id);
+  if(!sec || list.length<2 || dishes.some(d=>d.course===id && d.on)) return;
+  const off=dishes.filter(d=>d.course===id && !d.on);
+  if(off.length && !confirm(`Se borra la sección «${sec.n}» y también ${off.length===1?'el plato que quitaste de ella':`los ${off.length} platos que quitaste de ella`}. ¿Seguir?`)) return;
+  if(!await saveSections(list.filter(x=>x.id!==id))) return;
+  for(const d of off){ persist(DB.deleteDish(d.id)); dishes.splice(dishes.indexOf(d),1) }
+  closeSheet(); rerenderMenu(); toast(`Sección «${sec.n}» borrada`);
+}
+/* Cambiar un plato de sección (carta fija) */
+function moveDish(id, course){
+  const d=findDish(id); if(!d || d.course===course) return;
+  d.course=course; d.position=Math.max(0,...dishes.map(x=>x.position||0))+1; openId=id;
+  persist(DB.updateDish(id,{course, position:d.position})); touch();
+  rerenderMenu();
+  const el=document.getElementById('d-'+id); el && setTimeout(()=>el.scrollIntoView({behavior:reduceMotion()?'auto':'smooth',block:'center'}),80);
+  toast(`«${d.name||'Plato'}» movido a ${COURSE_BY()[course].l}`);
 }
 function filterSheet(q){ q=q.trim().toLowerCase(); document.querySelectorAll('#shList .sh-dish').forEach(b=>b.hidden=!b.dataset.n.includes(q)) }
 function shKey(e){ if(e.key==='Escape') closeSheet() }
@@ -672,6 +829,13 @@ function closeSheet(){
 /* Repetir un plato: vuelve al menú de hoy SIN alérgenos y sin revisar, para que el cocinero los compruebe otra vez */
 function repeatDish(id){
   const d=findDish(id); closeSheet();
+  /* Carta fija: el plato vuelve tal cual estaba, con sus alérgenos */
+  if(isCarta()){
+    d.on=true; d.position=Math.max(0,...dishes.map(x=>x.position||0))+1;
+    persist(DB.updateDish(id,{on:true, position:d.position})); touch();
+    showNewRow(d);
+    return toast(`«${d.name}» vuelve a la carta.${d.rev?'':' Revisa sus alérgenos y pulsa «Revisado».'}`);
+  }
   Object.assign(d, {on:true, c:[], t:[], rev:false, position:Math.max(0,...dishes.map(x=>x.position||0))+1});
   persist(DB.updateDish(id,{on:true, c:[], t:[], rev:false, position:d.position})); touch();
   showNewRow(d);
@@ -689,9 +853,12 @@ function renderStats(){
   const el=document.getElementById('stats'); if(!el) return;
   const t=todays();
   const nr=t.filter(d=>!d.rev).length, rn=document.getElementById('revnote');
-  if(rn) rn.innerHTML = nr ? `<div class="revnote"><span>⚠️</span><span><b>${nr} ${nr===1?'plato de hoy está':'platos de hoy están'} sin revisar.</b> Tus clientes ${nr===1?'lo verán':'los verán'} aparte, como «Sin revisar». Ábrelo, comprueba sus alérgenos y pulsa «Revisado».</span></div>` : '';
-  el.innerHTML = COURSES.map(([c,l])=>`<div><b>${t.filter(d=>d.course===c).length}</b><span>${l.toLowerCase()} hoy</span></div>`).join('');
-  COURSES.forEach(([c])=>{ const n=document.getElementById('n-'+c); if(n){ const k=t.filter(d=>d.course===c).length; n.textContent = k ? `${k} hoy` : '' } });
+  const deHoy = isCarta() ? 'de tu carta' : 'de hoy';
+  if(rn) rn.innerHTML = nr ? `<div class="revnote"><span>⚠️</span><span><b>${nr} ${nr===1?`plato ${deHoy} está`:`platos ${deHoy} están`} sin revisar.</b> Tus clientes ${nr===1?'lo verán':'los verán'} aparte, como «Sin revisar». Ábrelo, comprueba sus alérgenos y pulsa «Revisado».</span></div>` : '';
+  const sfx = ' hoy';
+  if(isCarta()){ const ns=courses().length; el.innerHTML = `<div><b>${t.length}</b><span>${t.length===1?'plato':'platos'} en la carta</span></div><div><b>${ns}</b><span>${ns===1?'sección':'secciones'}</span></div><div><b>${t.filter(d=>d.rev).length}</b><span>revisados</span></div>` }
+  else el.innerHTML = courses().map(([c,l])=>`<div><b>${t.filter(d=>d.course===c).length}</b><span>${l.toLowerCase()}${sfx}</span></div>`).join('');
+  courses().forEach(([c])=>{ const n=document.getElementById('n-'+c); if(n){ const k=t.filter(d=>d.course===c).length; n.textContent = k ? `${k}${isCarta()?(k===1?' plato':' platos'):' hoy'}` : '' } });
 }
 function badges(d){
   const ur = d.rev ? '' : `<span class="unrev" title="Tus clientes lo verán aparte hasta que lo revises">Sin revisar</span>`;
@@ -718,12 +885,13 @@ function dishHtml(d){
       </div>
       <p class="mode-help">Elige arriba y toca los alérgenos. Vuelve a tocar uno para quitarlo.</p>
       <div class="tiles">${ALG.map(a=>tileHtml(d,a)).join('')}</div>
+      ${isCarta()?`<label class="sec-pick">Sección <select onchange="moveDish('${d.id}',this.value)">${courses().map(([c,l])=>`<option value="${c}" ${c===d.course?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`:''}
       <div class="ed-foot">
         ${d.rev ? `<span class="revok">✓ Revisado</span><button class="btn dark" onclick="toggleOpen('${d.id}')">Listo</button>`
                 : `<button class="btn red" onclick="markReviewed('${d.id}')">✓ Revisado, alérgenos correctos</button>`}
         <button class="btn quiet" onclick="clearAlg('${d.id}')">Quitar todos</button>
         <div class="sp"></div>
-        <button class="btn" onclick="offToday('${d.id}')">Quitar de hoy</button>
+        <button class="btn" onclick="offToday('${d.id}')" title="Sigue guardado para poder ${isCarta()?'recuperarlo':'repetirlo otro día'}">${isCarta()?'Quitar de la carta':'Quitar de hoy'}</button>
         <button class="btn quiet" style="color:var(--tomato)" onclick="delDish('${d.id}')" title="Lo borra también de tus platos guardados">Borrar del todo</button>
       </div>
     </div></div></div>
@@ -754,7 +922,7 @@ function offToday(id){
   d.on=false; if(openId===id) openId=null;
   persist(DB.updateDish(id,{on:false})); touch();
   el.classList.add('leaving'); setTimeout(()=>{ el.remove(); renderStats() }, 300);
-  toast(`«${d.name||'Plato'}» quitado de hoy`, {label:'Deshacer', fn:()=>{ d.on=true; persist(DB.updateDish(id,{on:true})); touch(); showNewRow(d) }});
+  toast(`«${d.name||'Plato'}» quitado ${isCarta()?'de la carta':'de hoy'}`, {label:'Deshacer', fn:()=>{ d.on=true; persist(DB.updateDish(id,{on:true})); touch(); showNewRow(d) }});
 }
 function rename(id,val){ const d=findDish(id); d.name=val; rerenderRow(d); debounce('n'+id, ()=>persist(DB.updateDish(id,{name:val.trim()}))); touch() }
 /* Qué marca un toque en un alérgeno: 'c' contiene o 't' trazas (lo elige el cocinero arriba) */
@@ -799,7 +967,7 @@ function renderDock(){
   const dock=document.getElementById('dock');
   if(view!=='menu' || !R || !isToday()){ dock.innerHTML=''; dock.dataset.h=''; return }
   const n=todays().length;
-  const html = `<div class="dock"><span class="cnt"><b>${n}</b>${n===1?'plato':'platos'} hoy</span><button class="btn ghost" onclick="go('qr')">Cartel</button><button class="btn red" onclick="bigQR()">${QR_ICO}QR de hoy</button></div>`;
+  const html = `<div class="dock"><span class="cnt"><b>${n}</b>${n===1?'plato':'platos'} ${isCarta()?'en carta':'hoy'}</span><button class="btn ghost" onclick="go('qr')">Cartel</button><button class="btn red" onclick="bigQR()">${QR_ICO}${isCarta()?'QR':'QR de hoy'}</button></div>`;
   if(dock.dataset.h!==html){ const had=!!dock.innerHTML; dock.innerHTML=html; dock.dataset.h=html; if(had) dock.firstChild.style.animation='none' }
 }
 
@@ -810,14 +978,15 @@ function bigQR(){
   const q=qrcode(0,'M'); q.addData(clientUrl()); q.make();
   const n=todays().length;
   const el=document.createElement('div');
-  el.className='bigqr'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','QR del menú de hoy');
+  const carta=isCarta();
+  el.className='bigqr'; el.setAttribute('role','dialog'); el.setAttribute('aria-label', carta?'QR de la carta':'QR del menú de hoy');
   el.innerHTML = `<div class="bq-card">
-      <div class="bq-date">${esc(fmtDate(todayISO(),{weekday:'long',day:'numeric',month:'long'}))}</div>
-      <div class="bq-title">Menú del día</div>
+      <div class="bq-date">${carta?'Alérgenos de la carta':esc(fmtDate(todayISO(),{weekday:'long',day:'numeric',month:'long'}))}</div>
+      <div class="bq-title">${carta?'Nuestra carta':'Menú del día'}</div>
       <div class="bq-rest">${esc(R.name)}</div>
       <div class="bq-code">${q.createSvgTag({cellSize:8, margin:0, scalable:true})}</div>
-      <div class="bq-cta"><b>¿Tienes alergias?</b> Escanea con la cámara y mira qué puedes comer hoy.</div>
-      <div class="bq-n">${n} ${n===1?'plato':'platos'} en el menú de hoy</div>
+      <div class="bq-cta"><b>¿Tienes alergias?</b> Escanea con la cámara y mira qué puedes comer${carta?'':' hoy'}.</div>
+      <div class="bq-n">${n} ${n===1?'plato':'platos'} ${carta?'en la carta':'en el menú de hoy'}</div>
     </div>
     <div class="bq-actions">
       <button class="btn" onclick="window.print()">Imprimir</button>
@@ -840,26 +1009,27 @@ function viewQR(){
   const on=todays(), url=clientUrl(); let img='';
   if(window.qrcode){ const q=qrcode(0,'M'); q.addData(url); q.make(); img=q.createDataURL(6,1) }
   const isLocal = location.protocol==='file:' || /^(localhost|127\.|\[::1\])/.test(location.hostname);
+  const carta=isCarta();
   const alg = d => `<span class="al">${d.c.map(k=>icon(k)).join('')}${d.t.filter(k=>!d.c.includes(k)).map(k=>icon(k,'tr')).join('')}</span>`;
   app.innerHTML = `
     <section class="noprint"><div class="kicker">Cartel para la carta</div><h1>Imprímelo <em>una vez</em>.</h1>
-      <button class="btn red bq-open-btn" onclick="bigQR()">${QR_ICO}Generar QR de hoy en grande</button></section>
+      <button class="btn red bq-open-btn" onclick="bigQR()">${QR_ICO}${carta?'Ver el QR en grande':'Generar QR de hoy en grande'}</button></section>
     <div class="qr-grid">
       <div class="poster-wrap"><div class="poster" id="poster">
-        <div class="p-top"><span>${esc(fmtDate(todayISO(),{weekday:'long',day:'numeric',month:'long'}))}</span><span>${esc(R.price||'')}</span></div>
-        <div class="p-title">Menú del día</div>
+        <div class="p-top"><span>${carta?'Alérgenos':esc(fmtDate(todayISO(),{weekday:'long',day:'numeric',month:'long'}))}</span><span>${carta?'':esc(R.price||'')}</span></div>
+        <div class="p-title">${carta?'Nuestra carta':'Menú del día'}</div>
         <div class="p-rest">${esc(R.name)}</div>
         <div class="p-rule"></div>
-        ${on.length ? COURSES.map(([c,l])=>{ const ds=on.filter(d=>d.course===c); return ds.length?`<div class="p-course">${l}</div>${ds.map(d=>`<div class="p-dish"><span>${esc(d.name)}</span><span class="lead-dots"></span>${alg(d)}</div>`).join('')}`:'' }).join('') : '<p class="muted" style="text-align:center">Añade platos en «Menú de hoy» para que salgan aquí.</p>'}
+        ${on.length ? courses().map(([c,l])=>{ const ds=on.filter(d=>d.course===c); return ds.length?`<div class="p-course">${esc(l)}</div>${ds.map(d=>`<div class="p-dish"><span>${esc(d.name)}</span><span class="lead-dots"></span>${alg(d)}</div>`).join('')}`:'' }).join('') : `<p class="muted" style="text-align:center">Añade platos en «${carta?'Mi carta':'Menú de hoy'}» para que salgan aquí.</p>`}
         <div class="p-qr">${img?`<img src="${img}" alt="Código QR del menú">`:'<div style="width:118px;height:118px;display:grid;place-items:center;font-size:12px;text-align:center" class="muted">Sin conexión para generar el QR</div>'}
-          <div><b>¿Tienes alergias?</b><span>Escanea con la cámara del móvil y te decimos qué platos puedes comer hoy.</span></div></div>
+          <div><b>¿Tienes alergias?</b><span>Escanea con la cámara del móvil y te decimos qué platos puedes comer${carta?'':' hoy'}.</span></div></div>
         <div class="p-legend">Iconos: alérgenos que contiene cada plato · Iconos claros: puede contener trazas</div>
       </div></div>
       <aside class="side">
         <h2>Cómo funciona</h2>
         <ol class="steps">
           <li><span><b>Este QR es para siempre.</b> Imprímelo una vez (o solo el código) y pégalo junto a la pizarra o la carta.</span></li>
-          <li>Cada día marcas aquí los platos y sus alérgenos. El cliente que escanea ve siempre el menú de hoy.</li>
+          <li>${carta?'Marcas aquí una vez los platos de tu carta y sus alérgenos. El cliente que escanea ve siempre tu carta tal como la tengas.':'Cada día marcas aquí los platos y sus alérgenos. El cliente que escanea ve siempre el menú de hoy.'}</li>
           <li>Si cambias un plato a mitad de servicio, quien tenga el menú abierto lo ve al momento.</li>
         </ol>
         ${DB.mode==='demo'?`<div class="warn"><b>Modo demo:</b> los datos se guardan solo en este navegador. Para que funcione en el móvil de tus clientes hay que conectar la base de datos y publicar la web.</div>`:isLocal?`<div class="warn">Estás usando la app desde tu ordenador. Para que el QR abra en el móvil de tus clientes, publica la web.</div>`:''}
@@ -877,7 +1047,10 @@ function viewAjustes(){
     <section><div class="kicker">Ajustes</div><h1>${esc(R.name)}</h1></section>
     <div class="panel">
       <div class="field"><label for="cn">Nombre del restaurante</label><input id="cn" value="${esc(R.name)}"></div>
-      <div class="field"><label for="cp">Precio del menú</label><input id="cp" value="${esc(R.price||'')}" placeholder="13,50 €"></div>
+      <div class="field"><label>Tipo de restaurante</label>
+        <div class="seg2" id="kind">${['dia','carta'].map(k=>`<button type="button" class="${R.kind===k?'on':''}" onclick="setKind('${k}')">${KIND_TXT[k].t}</button>`).join('')}</div>
+        <p class="muted small" style="margin:6px 2px 0">${KIND_TXT[R.kind].s}</p></div>
+      ${isCarta()?'':`<div class="field"><label for="cp">Precio del menú</label><input id="cp" value="${esc(R.price||'')}" placeholder="13,50 €"></div>`}
       <p class="muted small" style="margin:0">Los cambios se guardan solos. · <a href="${TERMS_URL}" target="_blank" rel="noopener" style="color:inherit">Condiciones de uso y privacidad</a></p>
     </div>
     ${user.anon?`<form class="panel" id="up" novalidate>
@@ -905,7 +1078,17 @@ function viewAjustes(){
   };
   const upd = (k,v) => { R[k]=v; debounce('r'+k, ()=>persist(DB.updateRestaurant(R.id,{[k]:v}))) };
   document.getElementById('cn').oninput=e=>{ const v=e.target.value; if(!v.trim()) return; upd('name',v.trim()); document.querySelector('h1').textContent=v; document.getElementById('avatar').textContent=(v.trim()[0]||'·').toUpperCase() };
-  document.getElementById('cp').oninput=e=>upd('price',e.target.value.trim());
+  const cp=document.getElementById('cp'); if(cp) cp.oninput=e=>upd('price',e.target.value.trim());
+}
+/* Cambiar entre menú del día y carta fija. Los platos que se enseñan ahora siguen igual:
+   al pasar a carta, forman la carta; al pasar a menú del día, son el menú de hoy. */
+async function setKind(k){
+  if(R.kind===k) return;
+  const patch={kind:k};
+  if(k==='dia'){ patch.menu_date=todayISO(); patch.menu_updated_at=nowISO() }
+  try{ await DB.updateRestaurant(R.id,patch) }catch(e){ return toast('No se ha podido cambiar: '+e.message) }
+  Object.assign(R,patch); shownDay=todayISO(); flashSaved(); go('ajustes');
+  toast(k==='carta' ? 'Ahora tienes una carta fija: tus platos se quedan publicados hasta que los cambies.' : 'Ahora trabajas con menú del día: cada día empezarás el menú de nuevo.');
 }
 async function logout(){
   if(user&&user.anon){
@@ -933,8 +1116,9 @@ async function boot(){
     if(!s) return go('entrar');
     user = s.user;
     R = await DB.myRestaurant();
-    if(!R) return go('alta');
+    if(!R) return go(pendingKind?'alta':'tipo');
     dishes = await DB.dishes(R.id);
+    if(R.kind!=='dia' && R.kind!=='carta') return go('tipo');   // restaurantes de antes de poder elegir
     go(R.terms_accepted_at ? 'menu' : 'condiciones');
   }catch(e){ app.innerHTML=`<div class="loading">No se ha podido conectar: ${esc(e.message)}<br><button class="btn" style="margin-top:14px" onclick="boot()">Reintentar</button></div>` }
 }

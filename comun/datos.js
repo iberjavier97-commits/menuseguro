@@ -21,6 +21,7 @@ function niceError(e){
   if(/unable to validate email|invalid email|email address .* is invalid/i.test(m)) return new Error('Ese correo no parece válido.');
   if(/failed to fetch|network/i.test(m)) return new Error('Sin conexión. Comprueba tu internet e inténtalo de nuevo.');
   if(/rate limit/i.test(m)) return new Error('Demasiados intentos seguidos. Espera un minuto.');
+  if(/column .*(kind|sections)|(kind|sections).* column|'(kind|sections)'/i.test(m)) return new Error('Falta actualizar la base de datos: ejecuta supabase/actualizacion-4.sql en Supabase.');
   return new Error(m);
 }
 
@@ -64,7 +65,7 @@ function supabaseDB(app){
     async signOut(){ await sb.auth.signOut(); uid=null },
 
     async myRestaurant(){ return ok(await sb.from('restaurants').select('*').eq('owner',uid).maybeSingle()) },
-    async createRestaurant({name,price,terms_accepted_at=null}){ return ok(await sb.from('restaurants').insert({owner:uid,name,price,terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}).select().single()) },
+    async createRestaurant({name,price,kind='dia',sections=null,terms_accepted_at=null}){ return ok(await sb.from('restaurants').insert({owner:uid,name,price,kind,...(sections?{sections}:{}),terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}).select().single()) },
     async updateRestaurant(id,patch){ ok(await sb.from('restaurants').update(patch).eq('id',id)) },
     async dishes(rid){ return ok(await sb.from('dishes').select('*').eq('restaurant_id',rid).order('position').order('created_at')).map(rowToDish) },
     async addDish(rid,d){ return rowToDish(ok(await sb.from('dishes').insert({...dishToRow(d),restaurant_id:rid}).select().single())) },
@@ -79,7 +80,14 @@ function supabaseDB(app){
 
     async publicMenu(rid){
       if(!UUID_RE.test(rid)) return null;
-      const r = ok(await sb.from('restaurants').select('id,name,price,menu_date,menu_updated_at').eq('id',rid).maybeSingle());
+      // kind = 'dia' (menú del día) o 'carta' (carta fija); sections = secciones de la carta.
+      // Si la base de datos aún no tiene esas columnas, se piden sin ellas.
+      let q;
+      for(const extra of [',kind,sections', ',kind', '']){
+        q = await sb.from('restaurants').select('id,name,price,menu_date,menu_updated_at'+extra).eq('id',rid).maybeSingle();
+        if(!(q.error && /kind|sections/i.test(q.error.message||''))) break;
+      }
+      const r = ok(q);
       if(!r) return null;
       const ds = ok(await sb.from('dishes').select('*').eq('restaurant_id',rid).eq('on_today',true).order('position').order('created_at')).map(rowToDish);
       return {restaurant:r, dishes:ds};
@@ -154,7 +162,7 @@ function demoDB(app){
     async signOut(){ localStorage.removeItem(SKEY) },
 
     async myRestaurant(){ return wait(db().restaurants.find(r=>r.owner===uid()) || null) },
-    async createRestaurant({name,price,terms_accepted_at=null}){ const d=db(); const r={id:id(),owner:uid(),name,price,terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}; d.restaurants.push(r); save(d); return wait(r) },
+    async createRestaurant({name,price,kind='dia',sections=null,terms_accepted_at=null}){ const d=db(); const r={id:id(),owner:uid(),name,price,kind,sections,terms_accepted_at,menu_date:todayISO(),menu_updated_at:new Date().toISOString()}; d.restaurants.push(r); save(d); return wait(r) },
     async updateRestaurant(rid,patch){ const d=db(); Object.assign(d.restaurants.find(r=>r.id===rid && r.owner===uid()), patch); save(d) },
     async dishes(rid){ return wait(db().dishes.filter(x=>x.restaurant_id===rid).sort((a,b)=>a.position-b.position).map(rowToDish)) },
     async addDish(rid,dish){ const d=db(); const row={position:0,contains:[],traces:[],on_today:true,reviewed:false,...dishToRow(dish),id:id(),restaurant_id:rid,created_at:Date.now()}; d.dishes.push(row); save(d); return wait(rowToDish(row)) },

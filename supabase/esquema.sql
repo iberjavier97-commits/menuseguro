@@ -20,7 +20,7 @@ create table if not exists public.dishes (
   id            uuid primary key default gen_random_uuid(),
   restaurant_id uuid not null references public.restaurants(id) on delete cascade,
   name          text not null default '' check (char_length(name) <= 120),
-  course        text not null check (course in ('1','2','P')),   -- primero, segundo, postre
+  course        text not null check (char_length(course) between 1 and 12),  -- menú del día: 1, 2, P (primero, segundo, postre); carta: id de la sección
   contains      text[] not null default '{}',                     -- alérgenos que contiene
   traces        text[] not null default '{}',                     -- puede contener trazas
   on_today      boolean not null default true,                    -- se sirve en el menú de hoy
@@ -56,6 +56,17 @@ alter table public.dishes      add column if not exists reviewed boolean not nul
 alter table public.restaurants add column if not exists terms_accepted_at timestamptz;
 -- Cuándo dio el cliente su consentimiento para guardar sus alergias (dato de salud, RGPD art. 9)
 alter table public.profiles    add column if not exists consent_at timestamptz;
+
+-- ---------- Añadido (versión 4): tipo de restaurante ----------
+-- kind: 'dia' = menú del día (cambia cada día) · 'carta' = carta fija (siempre la misma).
+-- Vacío en restaurantes antiguos: la app se lo pregunta al entrar.
+alter table public.restaurants add column if not exists kind text check (kind in ('dia','carta'));
+-- sections: secciones de la carta que pone el restaurante, [{"id":"…","n":"Carnes"}, …].
+-- Vacío = Entrantes, Principales y Postres. Cada plato guarda en "course" el id de su sección.
+alter table public.restaurants add column if not exists sections jsonb
+  check (sections is null or (jsonb_typeof(sections) = 'array' and jsonb_array_length(sections) <= 30));
+alter table public.dishes drop constraint if exists dishes_course_check;
+alter table public.dishes add constraint dishes_course_check check (char_length(course) between 1 and 12);
 
 -- ==========================================================================
 -- Seguridad (Row Level Security)
@@ -95,7 +106,7 @@ grant select on public.dishes to anon;
 
 -- No exponer quién es el dueño de cada restaurante a los visitantes anónimos
 revoke select on public.restaurants from anon;
-grant select (id, name, price, menu_date, menu_updated_at, created_at) on public.restaurants to anon;
+grant select (id, name, price, kind, sections, menu_date, menu_updated_at, created_at) on public.restaurants to anon;
 
 -- ==========================================================================
 -- Tiempo real: el cliente ve los cambios del menú sin recargar
