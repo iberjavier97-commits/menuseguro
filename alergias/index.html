@@ -16,9 +16,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=4"></script>
-<script src="../comun/alergenos.js?v=4"></script>
-<script src="../comun/datos.js?v=4"></script>
+<script src="../comun/config.js?v=5"></script>
+<script src="../comun/alergenos.js?v=5"></script>
+<script src="../comun/datos.js?v=5"></script>
 <style>
 :root{
   --forest:#12352b; --forest-2:#1b4a3c; --forest-3:#2a6150; --mint:#bfe8cf; --lime:#d9f26b;
@@ -747,8 +747,8 @@ function profile(){
       <p class="small muted" style="margin:0">${email?esc(email):'Sin cuenta: tu perfil solo está en este móvil'}${DB.mode==='demo'?' · modo demo (solo en este navegador)':''}</p>
       <button class="btn ghost" style="color:var(--bad);margin-top:8px;padding-left:0" onclick="logout()">Cerrar sesión</button>
       <div class="sec">Tus datos</div>
-      <p class="small muted" style="margin:0">Diste tu consentimiento para guardar tus alergias${P.consent_at?` el ${esc(new Date(P.consent_at).toLocaleDateString('es-ES'))}`:''}. Puedes retirarlo borrando tu perfil. <a href="${TERMS_URL}#privacidad" target="_blank" rel="noopener" style="color:inherit">Privacidad</a></p>
-      <button class="btn ghost" style="color:var(--bad);margin-top:8px;padding-left:0" onclick="deleteProfile()">Borrar mi perfil y mis alergias</button>
+      <p class="small muted" style="margin:0">Diste tu consentimiento para guardar tus alergias${P.consent_at?` el ${esc(new Date(P.consent_at).toLocaleDateString('es-ES'))}`:''}. Puedes retirarlo borrando tu cuenta: se borran tu nombre, tus alergias${email?' y tu correo':''}. <a href="${TERMS_URL}#privacidad" target="_blank" rel="noopener" style="color:inherit">Privacidad</a></p>
+      <button class="btn ghost" style="color:var(--bad);margin-top:8px;padding-left:0" onclick="deleteProfile()">Borrar mi cuenta y mis alergias</button>
     </div>
     <div class="foot"><div class="in"><button class="btn forest block" onclick="scanned?showMenu():home()">${scanned?'Volver al menú':'Listo'}</button></div></div>
   </div>`;
@@ -763,10 +763,10 @@ function profile(){
   bindChoices(v=>upd(x=>x.traces=v));
 }
 async function deleteProfile(skipAsk){
-  if(!skipAsk && !confirm('Se borrarán tu nombre y tus alergias. No se puede deshacer. ¿Borrar tu perfil?')) return;
-  try{ await DB.deleteProfile() }catch(e){ return toast('No se ha podido borrar: '+e.message) }
-  await DB.signOut(); P=null; email=null; draft={name:'',allergens:[],traces:false}; L.del('draft');
-  toast('Perfil borrado');
+  if(!skipAsk && !confirm(`Se borrarán tu nombre, tus alergias${email?' y tu cuenta ('+email+')':''}. No se puede deshacer. ¿Borrar?`)) return;
+  let r; try{ r=await DB.deleteAccount() }catch(e){ return toast('No se ha podido borrar: '+e.message) }
+  P=null; email=null; draft={name:'',allergens:[],traces:false}; L.del('draft');
+  toast(r.full ? 'Cuenta borrada' : 'Alergias borradas. Para borrar también tu correo, escríbenos');
   if(scanned) showMenu(); else { stopWatch(); clearHash(); boot() }
 }
 async function logout(){

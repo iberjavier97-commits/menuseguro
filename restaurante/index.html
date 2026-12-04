@@ -17,9 +17,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../comun/config.js?v=4"></script>
-<script src="../comun/alergenos.js?v=4"></script>
-<script src="../comun/datos.js?v=4"></script>
+<script src="../comun/config.js?v=5"></script>
+<script src="../comun/alergenos.js?v=5"></script>
+<script src="../comun/datos.js?v=5"></script>
 <style>
 :root{
   --paper:#f3eee4; --paper-2:#ebe4d6; --card:#fffdf8; --ink:#221d17; --ink-2:#5c5347; --ink-3:#8f8576;
@@ -890,7 +890,11 @@ function viewAjustes(){
     <div class="panel">
       <div><b>Tu cuenta</b><p class="muted small" style="margin:4px 0 0">${user.anon?'Cuenta de prueba (sin correo)':esc(user.email)} · ${dishes.length} platos guardados en tu biblioteca${DB.mode==='demo'?' · <b>modo demo</b> (solo en este navegador)':''}.</p></div>
       <div><button class="btn quiet" style="color:var(--tomato);padding-left:0" onclick="logout()">${user.anon?'Salir y borrar la prueba':'Cerrar sesión'}</button></div>
-    </div>`;
+    </div>
+    ${user.anon?'':`<div class="panel">
+      <div><b>Borrar mi cuenta</b><p class="muted small" style="margin:4px 0 0">Se borran tu restaurante, todos tus platos y tu correo. El QR dejará de funcionar. No se puede deshacer.</p></div>
+      <div><button class="btn quiet" style="color:var(--tomato);padding-left:0" onclick="deleteAccount()">Borrar mi cuenta y todos mis datos</button></div>
+    </div>`}`;
   const up=document.getElementById('up');
   if(up) up.onsubmit=async e=>{
     e.preventDefault(); const b=document.getElementById('upb'), err=document.getElementById('err'); err.hidden=true; b.disabled=true;
@@ -903,7 +907,23 @@ function viewAjustes(){
   document.getElementById('cn').oninput=e=>{ const v=e.target.value; if(!v.trim()) return; upd('name',v.trim()); document.querySelector('h1').textContent=v; document.getElementById('avatar').textContent=(v.trim()[0]||'·').toUpperCase() };
   document.getElementById('cp').oninput=e=>upd('price',e.target.value.trim());
 }
-async function logout(){ if(user&&user.anon&&!confirm('Si sales, se pierde el restaurante de prueba. ¿Salir?')) return; await DB.signOut(); user=null; R=null; dishes=[]; authMode='login'; go('entrar') }
+async function logout(){
+  if(user&&user.anon){
+    if(!confirm('Si sales, se borra el restaurante de prueba. ¿Salir?')) return;
+    try{ await DB.deleteAccount() }catch{ await DB.signOut() }
+  } else await DB.signOut();
+  user=null; R=null; dishes=[]; authMode='login'; go('entrar');
+}
+async function deleteAccount(){
+  const w=prompt(`Se borrarán «${R.name}», sus ${dishes.length} platos y tu cuenta (${user.email}). El QR dejará de funcionar y no se puede deshacer.
+
+Para confirmarlo, escribe BORRAR:`);
+  if(w===null) return;
+  if(w.trim().toUpperCase()!=='BORRAR') return toast('No se ha borrado nada');
+  let r; try{ r=await DB.deleteAccount() }catch(e){ return toast('No se ha podido borrar: '+e.message) }
+  user=null; R=null; dishes=[]; authMode='login'; go('entrar');
+  toast(r.full ? 'Cuenta borrada' : 'Restaurante y platos borrados. Para borrar también tu correo, escríbenos');
+}
 
 /* ---------- arranque ---------- */
 async function boot(){

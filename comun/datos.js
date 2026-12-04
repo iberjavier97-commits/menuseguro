@@ -96,6 +96,20 @@ function supabaseDB(app){
     async profile(){ return ok(await sb.from('profiles').select('name,allergens,traces,consent_at').eq('id',uid).maybeSingle()) },
     async saveProfile(p){ ok(await sb.from('profiles').upsert({id:uid, name:p.name, allergens:p.allergens, traces:p.traces, consent_at:p.consent_at||null})) },
     async deleteProfile(){ ok(await sb.from('profiles').delete().eq('id',uid)) },
+    /* Borrar la cuenta entera, correo incluido. Por cascada se van también el restaurante,
+       sus platos y el perfil. Necesita la función delete_my_account (supabase/actualizacion-3.sql);
+       si aún no está instalada, al menos se borran todos los datos y se avisa. */
+    async deleteAccount(){
+      const {error}=await sb.rpc('delete_my_account');
+      let full=true;
+      if(error){
+        full=false;
+        ok(await sb.from('profiles').delete().eq('id',uid));
+        ok(await sb.from('restaurants').delete().eq('owner',uid));
+      }
+      await sb.auth.signOut({scope:'local'}); uid=null;
+      return {full};
+    },
   };
 }
 
@@ -163,5 +177,13 @@ function demoDB(app){
     async profile(){ const p=db().profiles.find(x=>x.id===uid()); return wait(p?{name:p.name,allergens:p.allergens,traces:p.traces,consent_at:p.consent_at||null}:null) },
     async saveProfile(p){ const d=db(); d.profiles=d.profiles.filter(x=>x.id!==uid()); d.profiles.push({id:uid(),name:p.name,allergens:p.allergens,traces:p.traces,consent_at:p.consent_at||null}); save(d) },
     async deleteProfile(){ const d=db(); d.profiles=d.profiles.filter(x=>x.id!==uid()); save(d) },
+    async deleteAccount(){
+      const d=db(), me=uid(), rids=d.restaurants.filter(r=>r.owner===me).map(r=>r.id);
+      d.dishes=d.dishes.filter(x=>!rids.includes(x.restaurant_id));
+      d.restaurants=d.restaurants.filter(r=>r.owner!==me);
+      d.profiles=d.profiles.filter(x=>x.id!==me);
+      d.users=d.users.filter(u=>u.id!==me);
+      save(d); localStorage.removeItem(SKEY); return wait({full:true});
+    },
   };
 }

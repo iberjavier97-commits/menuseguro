@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..700&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<script src="../comun/config.js?v=4"></script>
+<script src="../comun/config.js?v=5"></script>
 <style>
 :root{--cream:#f5f1e8;--card:#fffdf8;--ink:#17201c;--ink-2:#4d5853;--ink-3:#86908b;--line:#e3ded2;--tomato:#c4442a;--serif:'Fraunces',Georgia,serif;--sans:'Instrument Sans',system-ui,sans-serif}
 *{box-sizing:border-box}
@@ -32,8 +32,22 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
 <main>
   <div class="kicker">menúseguro</div>
   <h1>Condiciones y <em>privacidad</em></h1>
-  <p>Versión 1 · 3 de diciembre de 2026. Lo importante, en corto, al principio de cada apartado.</p>
-  <nav><a href="#restaurantes">Restaurantes</a><a href="#clientes">Clientes</a><a href="#privacidad">Privacidad</a></nav>
+  <p>Versión 2 · 4 de diciembre de 2026. Lo importante, en corto, al principio de cada apartado.</p>
+  <nav><a href="#aviso-legal">Aviso legal</a><a href="#restaurantes">Restaurantes</a><a href="#clientes">Clientes</a><a href="#privacidad">Privacidad</a></nav>
+
+  <!-- ============================= AVISO LEGAL ============================ -->
+  <section id="aviso-legal">
+    <h2>Aviso legal</h2>
+    <div class="short">Quién está detrás de menúseguro y cómo contactar.</div>
+    <p>En cumplimiento de la Ley 34/2002, de servicios de la sociedad de la información (LSSI):</p>
+    <ul>
+      <li><b>Titular:</b> <span data-f="RESPONSABLE"></span></li>
+      <li><b>NIF:</b> <span data-f="NIF"></span></li>
+      <li><b>Domicilio:</b> <span data-f="DOMICILIO"></span></li>
+      <li><b>Correo de contacto:</b> <span data-f="CONTACTO"></span></li>
+    </ul>
+    <p>El diseño, el código, el nombre y el logotipo de menúseguro son del titular. No se pueden copiar ni usar con otros fines sin su permiso. Los nombres de los platos y del restaurante son de cada restaurante.</p>
+  </section>
 
   <!-- ============================ RESTAURANTES ============================ -->
   <section id="restaurantes">
@@ -41,12 +55,12 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
     <div class="short">menúseguro es una herramienta. La información de alérgenos la introduce el restaurante y el restaurante es el único responsable de que sea correcta.</div>
 
     <h3>1. Qué es menúseguro</h3>
-    <p>Una herramienta para que el restaurante publique cada día los platos de su menú con los alérgenos y trazas que él mismo indica, y para que sus clientes los consulten escaneando un código QR. El servicio lo presta <span data-f="RESPONSABLE"></span> (en adelante, «el titular»).</p>
+    <p>Una herramienta para que el restaurante publique cada día los platos de su menú con los alérgenos y trazas que él mismo indica, y para que sus clientes los consulten escaneando un código QR. El servicio lo presta <span data-f="RESPONSABLE"></span> (en adelante, «el titular»). Está pensada para profesionales de la hostelería, no para consumidores.</p>
 
     <h3>2. Responsabilidad del restaurante</h3>
     <ul>
       <li>El restaurante es el único responsable de que la información de alérgenos y trazas de cada plato sea <b>veraz, completa y esté actualizada</b>, tal como exigen el Reglamento (UE) 1169/2011 y el Real Decreto 126/2015.</li>
-      <li>Debe revisar cada plato antes de servirlo. Los platos que no marque como revisados se muestran a los clientes aparte, como <b>«Sin revisar»</b>.</li>
+      <li>Debe revisar cada plato antes de servirlo. Los platos que no marque como revisados se muestran a los clientes aparte, como <b>«Sin revisar»</b>. Cuando repite un plato de otro día, sus alérgenos se vacían y tiene que volver a revisarlos.</li>
       <li>Debe seguir cumpliendo sus obligaciones legales de información por los medios que exija la ley. El personal debe poder informar de los alérgenos a cualquier cliente que lo pregunte.</li>
       <li>Debe avisar a sus clientes de que confirmen con el personal antes de pedir.</li>
     </ul>
@@ -61,18 +75,23 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
 
     <h3>4. Funcionamiento del servicio</h3>
     <p>El servicio se ofrece tal cual. El titular procura que funcione bien, pero no puede garantizar que funcione siempre ni que esté libre de errores: puede haber fallos técnicos, cortes de conexión o interrupciones. El restaurante debe tener siempre otra forma de informar de los alérgenos (carta, ficha de platos o personal).</p>
+    <p>Cada día, a las 12 de la noche, el menú publicado se vacía: los clientes no verán platos de otro día hasta que el restaurante añada los de hoy.</p>
 
-    <h3>5. Limitación de responsabilidad</h3>
-    <p>En la medida en que lo permita la ley, el titular no responde de los daños derivados de: la información introducida por el restaurante o su falta de actualización; el uso que los clientes hagan de ella; o interrupciones y fallos del servicio. Nada de lo anterior limita la responsabilidad que la ley no permita excluir.</p>
+    <h3>5. Precio y pago</h3>
+    <p>Si el servicio es de pago, el precio, lo que incluye y la forma de pago se indicarán <b>antes de contratar</b>, con los impuestos aplicables. Las suscripciones se renuevan solas por el mismo periodo salvo que el restaurante se dé de baja antes. No hay permanencia: la baja tiene efecto al final del periodo ya pagado y no se devuelve la parte no usada, salvo que la ley obligue a ello. El titular avisará con al menos 30 días de antelación de cualquier cambio de precio; si el restaurante no está de acuerdo, puede darse de baja antes de que se aplique.</p>
 
-    <h3>6. Cuenta</h3>
+    <h3>6. Limitación de responsabilidad</h3>
+    <p>En la medida en que lo permita la ley, el titular no responde de los daños derivados de: la información introducida por el restaurante o su falta de actualización; el uso que los clientes hagan de ella; o interrupciones y fallos del servicio. En cualquier caso, la responsabilidad total del titular frente al restaurante no superará lo que este haya pagado por el servicio en los 12 meses anteriores. Nada de lo anterior limita la responsabilidad que la ley no permita excluir, como la causada por dolo o culpa grave.</p>
+    <p>El restaurante mantendrá indemne al titular frente a las reclamaciones de terceros causadas por información de alérgenos incorrecta o incompleta que el restaurante haya publicado.</p>
+
+    <h3>7. Cuenta</h3>
     <p>El restaurante debe guardar su contraseña y es responsable de lo que se haga con su cuenta. El titular puede suspender cuentas que se usen para publicar información falsa o con fines distintos al servicio.</p>
 
-    <h3>7. Cambios y baja</h3>
-    <p>El titular puede modificar estas condiciones y avisará en la app. El restaurante puede dejar de usar el servicio y pedir que se borre su cuenta escribiendo a <span data-f="CONTACTO"></span>.</p>
+    <h3>8. Cambios y baja</h3>
+    <p>El titular puede modificar estas condiciones y avisará en la app con antelación razonable; si el restaurante sigue usando el servicio, se entiende que las acepta. El restaurante puede darse de baja cuando quiera desde <b>Ajustes → Borrar mi cuenta</b>: se borran el restaurante, todos sus platos y su correo, y el QR deja de funcionar. También puede pedirlo escribiendo a <span data-f="CONTACTO"></span>.</p>
 
-    <h3>8. Ley aplicable</h3>
-    <p>Estas condiciones se rigen por la ley española.</p>
+    <h3>9. Ley aplicable</h3>
+    <p>Estas condiciones se rigen por la ley española. Para cualquier conflicto, las partes se someten a los juzgados y tribunales del domicilio del titular, salvo que la ley establezca otro fuero.</p>
   </section>
 
   <!-- ============================== CLIENTES ============================== -->
@@ -84,52 +103,80 @@ p,li{color:var(--ink-2)} ul{padding-left:20px} li{margin:4px 0}
       <li><b>Confirma siempre con el personal</b> antes de pedir, sobre todo si tu alergia es grave. Puedes enseñarles tu tarjeta de alergias desde la app.</li>
       <li><b>Solo se tienen en cuenta los 14 alérgenos de declaración obligatoria</b> en la UE: gluten, crustáceos, huevo, pescado, cacahuetes, soja, lácteos, frutos de cáscara, apio, mostaza, sésamo, sulfitos, altramuces y moluscos. Otras alergias o intolerancias (por ejemplo, a frutas o legumbres) no aparecen.</li>
       <li><b>Platos «Sin revisar»:</b> el restaurante no ha confirmado sus alérgenos. Pregunta antes de pedirlos.</li>
-      <li>Si el restaurante no ha publicado el menú de hoy, la app te lo avisa: lo que ves puede ser de otro día.</li>
+      <li>Solo ves el menú del día de hoy. Si el restaurante aún no ha añadido los platos, la app te lo dice.</li>
       <li>menúseguro no es un consejo médico. Si tienes una reacción, llama al <b>112</b>.</li>
-      <li>El servicio puede tener fallos técnicos o cortes. En la medida en que lo permita la ley, el titular no responde de los daños derivados de la información del restaurante ni de esos fallos.</li>
+      <li>Si tienes menos de 14 años, necesitas el permiso de tu madre, padre o tutor para crear un perfil.</li>
+      <li>El servicio para clientes es gratuito. Puede tener fallos técnicos o cortes. En la medida en que lo permita la ley, el titular no responde de los daños derivados de la información del restaurante ni de esos fallos.</li>
     </ul>
   </section>
 
   <!-- ============================= PRIVACIDAD ============================= -->
   <section id="privacidad">
     <h2>Privacidad</h2>
-    <div class="short">Tus alergias son un dato de salud. Solo las guardamos si nos das tu permiso, solo para enseñarte qué puedes comer, y puedes borrarlas cuando quieras.</div>
+    <div class="short">Tus alergias son un dato de salud. Solo las guardamos si nos das tu permiso, solo para enseñarte qué puedes comer, y puedes borrarlas cuando quieras desde la app.</div>
 
     <h3>Quién trata tus datos</h3>
-    <p><span data-f="RESPONSABLE"></span>. Contacto: <span data-f="CONTACTO"></span>.</p>
+    <p><span data-f="RESPONSABLE"></span> (NIF <span data-f="NIF"></span>), <span data-f="DOMICILIO"></span>. Contacto: <span data-f="CONTACTO"></span>.</p>
 
     <h3>Qué datos</h3>
     <ul>
-      <li><b>Clientes:</b> nombre, alérgenos, si toleras trazas y, si creas cuenta, tu correo. La contraseña no la vemos: la gestiona el proveedor de cuentas cifrada.</li>
-      <li><b>Restaurantes:</b> correo, nombre del restaurante, precio y platos con sus alérgenos. El menú es público: lo ve cualquiera que escanee el QR.</li>
+      <li><b>Clientes:</b> nombre, alérgenos, si toleras trazas, la fecha en que diste tu consentimiento y, si creas cuenta, tu correo. La contraseña no la vemos: la gestiona el proveedor de cuentas cifrada.</li>
+      <li><b>Restaurantes:</b> correo, nombre del restaurante, precio, platos con sus alérgenos y la fecha en que aceptó estas condiciones. El menú es público: lo ve cualquiera que escanee el QR.</li>
       <li>Si solo escaneas un menú sin crear perfil, no guardamos nada tuyo.</li>
+      <li>Datos técnicos: al usar la app, los proveedores que la sirven (ver abajo) reciben tu dirección IP, como cualquier web. No la usamos para nada más.</li>
     </ul>
 
-    <h3>Para qué y con qué base</h3>
+    <h3>Para qué y con qué base legal</h3>
     <ul>
-      <li>Tus alergias se usan solo para marcarte qué platos puedes comer. Base legal: tu <b>consentimiento explícito</b> (art. 9.2.a del RGPD), que das al crear tu perfil.</li>
-      <li>El correo, para que puedas entrar en tu cuenta (ejecución del servicio).</li>
-      <li>No hacemos publicidad, no vendemos datos y los restaurantes <b>no ven</b> tu perfil.</li>
+      <li><b>Tus alergias</b> se usan solo para marcarte qué platos puedes comer. Base legal: tu <b>consentimiento explícito</b> (art. 9.2.a del RGPD), que das al crear tu perfil marcando la casilla. Puedes retirarlo cuando quieras borrando tu cuenta; eso no afecta a lo hecho antes.</li>
+      <li><b>El correo</b> de clientes y restaurantes, para que puedas entrar en tu cuenta y para avisos del servicio (ejecución del contrato, art. 6.1.b).</li>
+      <li><b>Los datos de facturación</b> de los restaurantes que paguen, para cumplir las obligaciones fiscales (obligación legal, art. 6.1.c).</li>
+      <li>No hacemos publicidad, no hacemos perfiles comerciales, no vendemos datos y los restaurantes <b>no ven</b> tu perfil ni saben quién ha consultado su menú.</li>
     </ul>
 
-    <h3>Dónde se guardan</h3>
-    <p>En Supabase (base de datos y cuentas, servidores en la UE), como encargado del tratamiento. La web se sirve desde GitHub Pages. La app guarda tu sesión en tu navegador; no usamos cookies de seguimiento.</p>
+    <h3>Quién más los trata (encargados)</h3>
+    <ul>
+      <li><b>Supabase</b>: base de datos y cuentas, con servidores en la UE.</li>
+      <li><b>GitHub Pages</b> (GitHub, Inc., EE. UU.): sirve las páginas de la web.</li>
+      <li><b>Google Fonts</b> (Google, EE. UU.): sirve los tipos de letra.</li>
+    </ul>
+    <p>Los proveedores de EE. UU. están adheridos al Marco de Privacidad de Datos UE-EE. UU. o usan las cláusulas contractuales tipo de la Comisión Europea. Tus alergias se guardan solo en Supabase.</p>
 
     <h3>Cuánto tiempo</h3>
-    <p>Mientras tengas tu perfil. Puedes borrar tus alergias en cualquier momento desde <b>Mi perfil → Borrar mi perfil</b>. Para borrar también tu correo, escribe a <span data-f="CONTACTO"></span>.</p>
+    <ul>
+      <li><b>Clientes:</b> mientras tengas tu perfil. Si lo borras, se borra al momento.</li>
+      <li><b>Restaurantes:</b> mientras tengan cuenta. Las facturas se guardan el tiempo que exige la ley fiscal (normalmente 4 a 6 años).</li>
+      <li>Las copias de seguridad del proveedor pueden tardar unos días más en desaparecer.</li>
+    </ul>
+
+    <h3>Cómo borrar tus datos</h3>
+    <ul>
+      <li><b>Clientes:</b> Mi perfil → <b>Borrar mi cuenta y mis alergias</b>. Se borran tu nombre, tus alergias y tu correo.</li>
+      <li><b>Restaurantes:</b> Ajustes → <b>Borrar mi cuenta</b>. Se borran el restaurante, sus platos y el correo.</li>
+    </ul>
+
+    <h3>Seguridad</h3>
+    <p>La conexión va cifrada (HTTPS). Cada cuenta solo puede leer y cambiar sus propios datos: los perfiles de alergias son privados y nadie más, tampoco los restaurantes, puede verlos.</p>
+
+    <h3>Almacenamiento en tu navegador</h3>
+    <p>La app guarda en tu navegador tu sesión y, si no tienes cuenta, tu perfil. Es imprescindible para que funcione, por eso no te pedimos permiso. No usamos cookies de publicidad ni de seguimiento.</p>
+
+    <h3>Menores</h3>
+    <p>Para crear un perfil con menos de 14 años hace falta el consentimiento de los padres o tutores (art. 7 de la LOPDGDD).</p>
 
     <h3>Tus derechos</h3>
-    <p>Puedes acceder a tus datos, corregirlos, borrarlos, oponerte, pedir su portabilidad y retirar tu consentimiento cuando quieras, escribiendo a <span data-f="CONTACTO"></span>. Si crees que no se respetan, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
+    <p>Puedes acceder a tus datos, corregirlos, borrarlos, limitar su uso, oponerte, pedir su portabilidad y retirar tu consentimiento cuando quieras, escribiendo a <span data-f="CONTACTO"></span>. Te responderemos en un mes como máximo. Si crees que no se respetan, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>
   </section>
 
-  <p class="meta">Estas condiciones son un punto de partida razonable, no asesoramiento legal.</p>
+  <p class="meta">Borrador redactado como punto de partida. Debe revisarlo un abogado antes de usarlo con clientes reales; no es asesoramiento legal.</p>
 </main>
 <script>
-/* Rellena el nombre del titular y el contacto desde comun/config.js */
+/* Rellena los datos del titular desde comun/config.js */
 const C = typeof MS_CONFIG!=='undefined' ? MS_CONFIG : {};
+const FALTA = {RESPONSABLE:'[titular del servicio pendiente]', NIF:'[NIF pendiente]', DOMICILIO:'[domicilio pendiente]', CONTACTO:'[correo de contacto pendiente]'};
 document.querySelectorAll('[data-f]').forEach(el=>{
   const v=(C[el.dataset.f]||'').trim();
-  if(v) el.textContent=v; else { el.textContent = el.dataset.f==='CONTACTO' ? '[correo de contacto pendiente]' : '[titular del servicio pendiente]'; el.className='missing' }
+  if(v) el.textContent=v; else { el.textContent = FALTA[el.dataset.f]; el.className='missing' }
 });
 </script>
 </body>
