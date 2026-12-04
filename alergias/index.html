@@ -559,6 +559,26 @@ async function openMenu(){
 }
 function backToMenu(){ if(scanned) showMenu(); else boot() }
 
+/* ---------- que una pestaña abierta nunca enseñe el menú de otro día ----------
+   Al volver a la pestaña, al cambiar de día y cada pocos minutos se vuelve a pedir el menú;
+   si ha cambiado algo, se repinta sin molestar. */
+let lastCheck=Date.now(), lastDay=todayISO(), refreshing=false;
+async function refreshMenu(){
+  if(!rid || !scanned || refreshing) return;
+  refreshing=true; lastCheck=Date.now();
+  const newDay = lastDay!==todayISO(); lastDay=todayISO();
+  try{
+    const d=await fetchMenu(); if(!d) return;
+    if(JSON.stringify(d)===JSON.stringify(scanned)) return;
+    scanned=d;
+    if(document.getElementById('list')){ showMenu(true); if(newDay) toast('Este es el menú de hoy') }
+  }catch{} finally{ refreshing=false }
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') refreshMenu() });
+addEventListener('pageshow', e=>{ if(e.persisted) refreshMenu() });
+addEventListener('focus', ()=>{ if(Date.now()-lastCheck>60000) refreshMenu() });
+setInterval(()=>{ if(document.visibilityState==='visible' && (lastDay!==todayISO() || Date.now()-lastCheck>5*60000)) refreshMenu() }, 30000);
+
 /* ---------- menú público: para quien escanea sin cuenta ---------- */
 const agChip = ({k,t}) => `<span class="ag ${t?'tn':''}">${icon(k)}${esc(ALG_BY[k].n)}${t?' · trazas':''}</span>`;
 const dishAlgs = d => [...d.c.map(k=>({k,t:0})), ...d.t.filter(k=>!d.c.includes(k)).map(k=>({k,t:1}))];
